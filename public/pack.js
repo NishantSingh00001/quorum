@@ -91,7 +91,7 @@
   /* ---------- props ---------- */
   const sp = stage($('cvProp'), { fov: 36, exposure: 0.95 });
   sp.scene.background = new T.Color(0x20283a);
-  { const g = new T.TextureLoader().load('/tex/grass.jpg'); g.wrapS = g.wrapT = T.RepeatWrapping; g.repeat.set(10, 10); g.encoding = T.sRGBEncoding; g.anisotropy = 8;
+  { const g = new T.TextureLoader().load('/tex/grass.jpg'); g.wrapS = g.wrapT = T.RepeatWrapping; g.repeat.set(40, 40); g.encoding = T.sRGBEncoding; g.anisotropy = 8;
     const ground = new T.Mesh(new T.CircleGeometry(60, 64), new T.MeshStandardMaterial({ map: g, color: 0xb8c0a8, roughness: 0.95 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
     const sun = new T.DirectionalLight(0xfff1d8, 2.6); sun.position.set(14, 20, 10); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const c = sun.shadow.camera; c.left = c.bottom = -22; c.right = c.top = 22; c.far = 80; sun.shadow.bias = -0.0004;
     const fill = new T.DirectionalLight(0x8fb4ff, 0.7); fill.position.set(-12, 8, -10);

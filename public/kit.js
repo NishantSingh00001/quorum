@@ -578,7 +578,7 @@
     const g = wrap('campfire'); if (!g) return old.makeCampfire();
     const flames = new T.Group(); const mats = [];
     for (let i = 0; i < 3; i++) { const m = flameMat(i * 4.7); mats.push(m); const p = new T.Mesh(new T.PlaneGeometry(1.7, 2.7), m); p.position.y = 1.35; p.rotation.y = (i * Math.PI) / 3; p.renderOrder = 3; flames.add(p); }
-    const EM = 36, ep = new Float32Array(EM * 3), es = [], er = K.rngOf ? K.rngOf(9) : Math.random;
+    const EM = 36, ep = new Float32Array(EM * 3), es = [];
     for (let i = 0; i < EM; i++) es.push({ a: Math.random() * 6.28, r: Math.random() * 0.8, u: Math.random(), sp: 0.5 + Math.random() * 0.9 });
     const eg = new T.BufferGeometry(); eg.setAttribute('position', new T.BufferAttribute(ep, 3));
     const embers = new T.Points(eg, new T.PointsMaterial({ color: 0xffa040, size: 0.09, transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending }));
