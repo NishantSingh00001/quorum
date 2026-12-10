@@ -330,4 +330,5 @@
   });
   addEventListener('keyup', (e) => { if (e.code === 'Space') space = false; });
   addEventListener('beforeunload', () => { sb.removeChannel(ch); });
+  window.initCode({ sb, ch, room, user, prof, toast, peerColor: (u) => { const p = peers.get(u) || {}; return { name: p.name || 'Guest', color: p.color || '#59c3ff' }; } });
 })();

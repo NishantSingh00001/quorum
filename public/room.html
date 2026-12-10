@@ -10,6 +10,7 @@
 <script src="/vendor/supabase.js" defer></script>
 <script src="/config.js" defer></script>
 <script src="/db.js" defer></script>
+<script src="/code.js"></script>
 <script src="/room.js" defer></script>
 </head>
 <body class="room">
@@ -18,13 +19,14 @@
   <span class="rname" id="rname"></span>
   <button class="code" id="code" type="button" title="Copy invite link"></button>
   <div class="mtabs" role="tablist">
-    <button role="tab" aria-selected="true">Canvas</button>
-    <button role="tab" disabled title="In build">Code</button>
+    <button role="tab" data-tab="canvas" aria-selected="true">Canvas</button>
+    <button role="tab" data-tab="code" aria-selected="false">Code</button>
     <button role="tab" disabled title="In build">Decide</button>
     <button role="tab" disabled title="In build">Break room</button>
   </div>
   <div class="who" id="who" aria-label="People in this room"></div>
 </header>
+<section class="codeview" id="codeView" hidden><div class="gut" id="gut" aria-hidden="true"></div><div class="srcwrap"><textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Shared code" wrap="off"></textarea><div class="carets" id="carets"></div></div></section>
 <div class="stagewrap" id="wrap">
   <canvas id="board"></canvas>
   <div class="tools" id="tools" role="toolbar" aria-label="Tools"></div>
