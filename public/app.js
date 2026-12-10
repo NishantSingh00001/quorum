@@ -29,7 +29,7 @@
   $('joinForm').addEventListener('submit', async (e) => {
     e.preventDefault(); msg('');
     const code = $('joinCode').value.trim().toUpperCase();
-    if (!/^[A-Z0-9]{6}$/.test(code)) return msg('Codes have six letters or digits.');
+    if (!/^[A-Z0-9]{6,12}$/.test(code)) return msg('Codes have six to twelve letters or digits.');
     const { data, error } = await window.sb.rpc('join_room', { room_code: code });
     if (error) return msg(error.message);
     location.href = '/room?c=' + encodeURIComponent(data.code);

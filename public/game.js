@@ -11,7 +11,7 @@ window.initGame = ({ sb, room, user, prof }) => {
   const seed = [...room.code].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
   const coin = () => { const r = rng(seed + coinN * 7919); return { x: 40 + r() * (W - 80), y: 40 + r() * (H - 80) }; };
 
-  const ch = sb.channel('game:' + room.id, { config: { presence: { key: user.id }, broadcast: { self: false } } });
+  const ch = sb.channel('game:' + room.id, { config: { private: true, presence: { key: user.id }, broadcast: { self: false } } });
   ch.on('broadcast', { event: 'pos' }, ({ payload: p }) => {
     if (typeof p.x !== 'number' || typeof p.y !== 'number') return;
     const o = others.get(p.u) || { name: 'Guest', color: '#59c3ff' };

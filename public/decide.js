@@ -60,7 +60,7 @@ window.initDecide = ({ sb, room, user, toast }) => {
     polls.set(data.id, data); $('pq').value = ''; $('po').value = ''; render();
   });
 
-  const ch = sb.channel('decide:' + room.id);
+  const ch = sb.channel('decide:' + room.id, { config: { private: true } });
   ch.on('postgres_changes', { event: '*', schema: 'public', table: 'polls', filter: 'room_id=eq.' + room.id }, (p) => {
     if (p.eventType === 'DELETE') polls.delete(p.old.id); else polls.set(p.new.id, p.new);
     render();

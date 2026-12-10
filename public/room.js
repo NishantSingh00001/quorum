@@ -7,7 +7,7 @@
   const params = new URLSearchParams(location.search);
   const code = (params.get('c') || '').toUpperCase();
   const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); };
-  if (!/^[A-Z0-9]{6}$/.test(code)) { location.replace('/app'); return; }
+  if (!/^[A-Z0-9]{6,12}$/.test(code)) { location.replace('/app'); return; }
   const joined = await sb.rpc('join_room', { room_code: code });
   if (joined.error) { toast(joined.error.message); setTimeout(() => location.replace('/app'), 1800); return; }
   const room = joined.data;
@@ -70,7 +70,7 @@
   }
 
   /* ---------- realtime ---------- */
-  const ch = sb.channel('room:' + room.id, { config: { presence: { key: user.id }, broadcast: { self: false } } });
+  const ch = sb.channel('room:' + room.id, { config: { private: true, presence: { key: user.id }, broadcast: { self: false } } });
   ch.on('postgres_changes', { event: '*', schema: 'public', table: 'canvas_items', filter: 'room_id=eq.' + room.id }, (p) => {
     if (p.eventType === 'DELETE') { items.delete(p.old.id); live.delete(p.old.id); if (selected === p.old.id) selected = null; }
     else {
