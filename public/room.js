@@ -9,7 +9,7 @@
   const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); };
   if (!/^[A-Z0-9]{6,12}$/.test(code)) { location.replace('/app'); return; }
   const joined = await sb.rpc('join_room', { room_code: code });
-  if (joined.error) { toast(joined.error.message); setTimeout(() => location.replace('/app'), 1800); return; }
+  if (joined.error || !joined.data || !joined.data.code) { toast(joined.error ? joined.error.message : 'No room with that code'); setTimeout(() => location.replace('/app'), 1800); return; }
   const room = joined.data;
   document.title = room.name + ' | Quorum';
   $('rname').textContent = room.name;

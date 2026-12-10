@@ -32,6 +32,7 @@
     if (!/^[A-Z0-9]{6,12}$/.test(code)) return msg('Codes have six to twelve letters or digits.');
     const { data, error } = await window.sb.rpc('join_room', { room_code: code });
     if (error) return msg(error.message);
+    if (!data || !data.code) return msg('No room with that code.');
     location.href = '/room?c=' + encodeURIComponent(data.code);
   });
   $('out').onclick = async () => { await window.sb.auth.signOut(); location.href = '/'; };
