@@ -21,8 +21,21 @@
     <a href="/login" id="authlink">Sign in</a>
   </nav>
 </header>
-<main class="authwrap">
-  <form class="panel authbox" id="form" novalidate>
+<main class="authsplit">
+  <section class="side">
+    <h1 class="sh">Back to the room.</h1>
+    <p class="lead">Sign in, or hop in as a guest. Your board, your code and your open polls are where you left them.</p>
+    <div class="floaters" aria-hidden="true">
+      <div class="fl f1">Ship the canvas</div>
+      <div class="fl f2">Friday or Monday?</div>
+      <pre class="fl f3">const room = join(code);
+room.on("edit", paint);</pre>
+      <div class="fl f4"><i></i>Mia</div>
+      <div class="fl f5"><i></i>Sam</div>
+    </div>
+  </section>
+  <section class="formside">
+<form class="panel authbox" id="form" novalidate>
     <h2 id="title">Sign in</h2>
     <div class="tabs2" role="group" aria-label="Mode"><button type="button" id="mIn" aria-pressed="true">Sign in</button><button type="button" id="mUp" aria-pressed="false">Create account</button></div>
     <label id="nameWrap" class="hidden">Your name<input type="text" id="name" maxlength="40" autocomplete="name"></label>
@@ -32,6 +45,7 @@
     <button class="btn" id="go" type="submit">Sign in</button>
     <button class="btn alt" id="guest" type="button">Continue as a guest</button>
   </form>
+  </section>
 </main>
 </body>
 </html>

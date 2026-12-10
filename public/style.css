@@ -172,3 +172,45 @@ body.land .wordmark i{background:var(--o)}
 .tag.live{background:var(--o);border-color:var(--k)}
 @media(prefers-reduced-motion:reduce){.wi{transform:none;animation:none}.hero .lead,.hero .row{opacity:1;animation:none}.strip .track{animation:none}}
 @media(max-width:900px){.hero{padding-top:4vh;padding-bottom:0;gap:22px}.hero>*:not(canvas){max-width:100%}canvas.stage{position:relative;order:9;height:min(112vw,460px);width:calc(100% + 2*var(--pad));margin:0 calc(var(--pad)*-1)}}
+
+/* auth + app redesign */
+.authsplit{display:grid;grid-template-columns:1.05fr 1fr;min-height:calc(100vh - 60px)}
+.side{position:relative;background:var(--b);padding:9vh var(--pad);display:grid;align-content:start;gap:26px;overflow:hidden;min-height:420px}
+.side .sh{font-size:clamp(44px,6.4vw,104px);line-height:.95;letter-spacing:-.035em;font-weight:800;font-stretch:112%;max-width:9ch}
+.side .lead{color:rgba(255,255,255,.88);max-width:34ch}
+.floaters{position:absolute;inset:0;pointer-events:none}
+.fl{position:absolute;font:800 18px/1.2 Archivo,sans-serif;color:var(--k);padding:22px 20px;width:170px;min-height:120px;box-shadow:0 22px 40px -18px rgba(5,8,40,.6);animation:drift 9s ease-in-out infinite alternate}
+.f1{background:var(--o);right:9%;bottom:30%;transform:rotate(-5deg)}
+.f2{background:#fff;right:30%;bottom:9%;transform:rotate(4deg);animation-delay:-3s}
+.f3{background:var(--k);color:var(--o);font:500 13px/1.6 "JetBrains Mono",monospace;width:250px;min-height:0;padding:16px;right:4%;bottom:6%;animation-delay:-5s;margin:0;border-radius:6px}
+.f4,.f5{display:flex;align-items:center;gap:8px;width:auto;min-height:0;padding:7px 12px 7px 9px;border-radius:99px;font-size:13px;background:var(--k);color:#fff;box-shadow:none}
+.f4 i,.f5 i{width:10px;height:10px;border-radius:50%;background:var(--o)}
+.f5 i{background:#ff6b4a}
+.f4{right:28%;bottom:44%;animation:wander 7s ease-in-out infinite alternate}
+.f5{right:12%;bottom:50%;animation:wander 8s -2s ease-in-out infinite alternate-reverse}
+@keyframes drift{to{translate:0 -18px}}
+@keyframes wander{to{translate:-70px 40px}}
+.formside{display:grid;place-items:center;padding:6vh var(--pad);background:var(--k)}
+.formside .authbox{background:transparent;border:0;padding:0;width:min(420px,100%)}
+.formside h2{font-size:clamp(30px,3vw,42px);letter-spacing:-.02em}
+.apphero{background:var(--b);padding:9vh var(--pad) 8vh;display:grid;gap:18px}
+.apphero .big{font-size:clamp(46px,7.5vw,128px);letter-spacing:-.04em;line-height:.95}
+.apphero .lead{color:rgba(255,255,255,.88)}
+.page .cols .panel:first-child{background:var(--o);color:var(--k);border:0}
+.page .cols .panel:first-child h2{color:var(--k)}.page .cols .panel:first-child label{color:#2b3300}
+.page .cols .panel:first-child .btn{background:var(--k);color:var(--o)}
+.page .cols .panel:last-child{background:#fff;color:var(--k);border:0}
+.page .cols .panel:last-child h2{color:var(--k)}.page .cols .panel:last-child label{color:#4b5270}
+.page .cols .panel input{background:#fff;color:var(--k);border:2px solid var(--k)}
+.page .cols .panel:last-child .btn.alt{background:var(--b);border-color:var(--b);color:#fff}
+.room-card{border:0;border-top:2px solid var(--w);border-radius:0;background:transparent;padding:26px 0;position:relative;overflow:hidden;transition:padding .35s cubic-bezier(.2,.8,.2,1)}
+.room-card:last-child{border-bottom:2px solid var(--w)}
+.room-card::before{content:"";position:absolute;inset:0;background:var(--o);transform:translateY(101%);transition:transform .35s cubic-bezier(.2,.8,.2,1);z-index:0}
+.room-card>*{position:relative;z-index:1;transition:color .2s}
+.room-card:hover{padding-left:18px;padding-right:18px;border-color:var(--w)}.room-card:hover::before{transform:none}
+.room-card:hover>*{color:var(--k)}
+.room-card b{font-size:clamp(24px,3vw,40px);letter-spacing:-.02em;font-weight:800}
+.rbar{box-shadow:0 1px 0 var(--k3)}
+.mtabs button[aria-selected=true]{background:var(--o);color:var(--k)}
+@media(max-width:900px){.authsplit{grid-template-columns:1fr}.side{min-height:0;padding:7vh var(--pad) 44vw}.f3{display:none}.f1{right:6%;bottom:6%;width:140px;min-height:96px}.f2{right:42%;bottom:3%;width:130px;min-height:90px}.fl{padding:14px}.f4{right:40%;bottom:30%}.f5{right:10%;bottom:32%}.apphero{padding:7vh var(--pad)}}
+@media(prefers-reduced-motion:reduce){.fl{animation:none}}
