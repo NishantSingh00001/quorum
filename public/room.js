@@ -95,13 +95,13 @@
       const a = document.createElement('div'); a.className = 'av'; a.style.background = m.color; a.title = m.name + (k === user.id ? ' (you)' : '');
       a.textContent = (m.name || '?').slice(0, 1).toUpperCase(); who.append(a);
     }
-    $('st').textContent = 'Live, ' + Object.keys(st).length + ' here, ' + items.size + ' items'; dirty = true;
+    here = Object.keys(st).length; dirty = true;
   });
   ch.subscribe(async (s) => {
     if (s === 'SUBSCRIBED') await ch.track({ name: prof.name, color: prof.color || COLORS[0] });
     else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT' || s === 'CLOSED') $('st').textContent = 'Reconnecting';
   });
-  let lastLive = 0, lastCur = 0;
+  let here = 1, lastLive = 0, lastCur = 0, lastCount = -1;
   const sendLive = (it, force) => { const n = performance.now(); if (!force && n - lastLive < 50) return; lastLive = n; ch.send({ type: 'broadcast', event: 'live', payload: { id: it.id, kind: it.kind, data: it.data, z: it.z, u: user.id } }); };
   const sendCur = (w) => { const n = performance.now(); if (n - lastCur < 40) return; lastCur = n; ch.send({ type: 'broadcast', event: 'cur', payload: { u: user.id, x: Math.round(w.x), y: Math.round(w.y) } }); };
 
@@ -192,6 +192,7 @@
       ctx.fillRect(s.x + 12, s.y + 14, tw + 12, 20); ctx.fillStyle = '#0b0b0c'; ctx.textBaseline = 'middle'; ctx.fillText(nm, s.x + 18, s.y + 24);
     }
     $('zv').textContent = Math.round(cam.s * 100) + '%';
+    const sig = here * 10000 + items.size; if (sig !== lastCount && $('st').textContent !== 'Reconnecting') { lastCount = sig; $('st').textContent = 'Live, ' + here + ' here, ' + items.size + ' items'; }
   }
   (function loop() { requestAnimationFrame(loop); const now = performance.now(); let busy = dirty; for (const p of peers.values()) if (p.t && now - p.t < 8200) busy = true; if (busy) { dirty = false; render(); } })();
   new ResizeObserver(resize).observe($('wrap')); resize();

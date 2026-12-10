@@ -41,7 +41,7 @@
   addEventListener('pointermove', (e) => { ptr.x = e.clientX / innerWidth - 0.5; ptr.y = e.clientY / innerHeight - 0.5; }, { passive: true });
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false);
-    camera.aspect = w / h; camera.position.set(0, 5.4, w < 700 ? 17 : 13.5); camera.lookAt(0, 0.2, 0); camera.updateProjectionMatrix();
+    camera.aspect = w / h; camera.position.set(0, 5, w < 700 ? 15 : 10.5); camera.lookAt(0, 0.2, 0); camera.updateProjectionMatrix();
   }
   addEventListener('resize', resize); resize();
   let vis = true; new IntersectionObserver((e) => { vis = e[0].isIntersecting; }).observe(canvas);

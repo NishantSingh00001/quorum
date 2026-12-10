@@ -10,4 +10,5 @@ Run on 2026-12-10 with `warden .`: no findings across the five vibe-code checks.
 - **Paid features unchecked on server:** there are no paid features.
 - **Uncapped AI endpoints:** there are no AI endpoints.
 - **Abuse limits:** 3000 items per room (trigger), 50 members per room, 20 rooms per owner.
-- **To verify next:** an attack pass with two accounts (a non-member must not read or write another room's items), and the Supabase auth rate limits for guest sign-ins.
+- **Attack pass with a second account (2026-12-10, live):** a non-member could not read items or rooms, could not insert, update or delete items (0 rows affected), and could not add themselves to a room. Oversized item data and an unknown item kind were rejected by constraints. After joining with the room code, the second account received the first account's new item over Realtime.
+- **To verify next:** Supabase auth rate limits for guest sign-ins, and a load pass with many clients in one room.
