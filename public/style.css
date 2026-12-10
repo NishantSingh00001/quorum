@@ -186,8 +186,8 @@ body.land .wordmark i{background:var(--o)}
 .f4,.f5{display:flex;align-items:center;gap:8px;width:auto;min-height:0;padding:7px 12px 7px 9px;border-radius:99px;font-size:13px;background:var(--k);color:#fff;box-shadow:none}
 .f4 i,.f5 i{width:10px;height:10px;border-radius:50%;background:var(--o)}
 .f5 i{background:#ff6b4a}
-.f4{right:28%;bottom:44%;animation:wander 7s ease-in-out infinite alternate}
-.f5{right:12%;bottom:50%;animation:wander 8s -2s ease-in-out infinite alternate-reverse}
+.f4{right:36%;bottom:62%;animation:wander 7s ease-in-out infinite alternate}
+.f5{right:8%;bottom:58%;animation:wander 8s -2s ease-in-out infinite alternate-reverse}
 @keyframes drift{to{translate:0 -18px}}
 @keyframes wander{to{translate:-70px 40px}}
 .formside{display:grid;place-items:center;padding:6vh var(--pad);background:var(--k)}

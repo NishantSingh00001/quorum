@@ -4,7 +4,7 @@ window.initGame = ({ sb, room, user, prof }) => {
   const W = 800, H = 500, R = 14, SPEED = 280;
   const me = { x: W / 2 + (Math.random() - 0.5) * 200, y: H / 2 + (Math.random() - 0.5) * 120, score: 0 };
   const others = new Map(), keys = new Set();
-  let coinN = 0, target = null, on = false, last = 0, lastSend = 0, dpr = 1, sc = 1;
+  let coinN = 0, myClaim = -1, target = null, on = false, last = 0, lastSend = 0, dpr = 1, sc = 1;
   const color = prof.color || '#d4ff3a', name = prof.name || 'Guest';
 
   const rng = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -18,7 +18,10 @@ window.initGame = ({ sb, room, user, prof }) => {
     o.x = Math.max(0, Math.min(W, p.x)); o.y = Math.max(0, Math.min(H, p.y)); o.score = p.s | 0; others.set(p.u, o);
     if (p.n > coinN) coinN = p.n;
   });
-  ch.on('broadcast', { event: 'got' }, ({ payload: p }) => { if (p.n >= coinN) coinN = p.n + 1; });
+  ch.on('broadcast', { event: 'got' }, ({ payload: p }) => {
+    if (p.n === myClaim && p.u < user.id) { me.score = Math.max(0, me.score - 1); myClaim = -1; }
+    if (p.n >= coinN) coinN = p.n + 1;
+  });
   ch.on('presence', { event: 'sync' }, () => {
     const st = ch.presenceState();
     others.forEach((_, k) => { if (!st[k]) others.delete(k); });
@@ -41,7 +44,7 @@ window.initGame = ({ sb, room, user, prof }) => {
     me.x = Math.max(R, Math.min(W - R, me.x + (dx / m) * SPEED * dt * (dx || dy ? 1 : 0)));
     me.y = Math.max(R, Math.min(H - R, me.y + (dy / m) * SPEED * dt * (dx || dy ? 1 : 0)));
     const c = coin();
-    if (Math.hypot(c.x - me.x, c.y - me.y) < R + 12) { me.score++; ch.send({ type: 'broadcast', event: 'got', payload: { u: user.id, n: coinN } }); coinN++; }
+    if (Math.hypot(c.x - me.x, c.y - me.y) < R + 12) { me.score++; myClaim = coinN; ch.send({ type: 'broadcast', event: 'got', payload: { u: user.id, n: coinN } }); coinN++; }
     if (t - lastSend > 50) { lastSend = t; ch.send({ type: 'broadcast', event: 'pos', payload: { u: user.id, x: Math.round(me.x), y: Math.round(me.y), s: me.score, n: coinN } }); }
     draw(t);
   }

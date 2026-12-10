@@ -3,6 +3,7 @@
   const sb = window.sb;
   const user = await window.requireUser();
   const prof = await window.myProfile(user);
+  if (!prof.name || prof.name === 'Guest') prof.name = 'Guest ' + user.id.slice(0, 3).toUpperCase();
   const params = new URLSearchParams(location.search);
   const code = (params.get('c') || '').toUpperCase();
   const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); };
