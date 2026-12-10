@@ -50,9 +50,12 @@
     mesh(new THREE.TorusGeometry(0.62, 0.05, 10, 48).rotateX(Math.PI / 2), seatM, 0, SEAT + 0.1, 0, g);
     mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.06, 48), steel, 0, SEAT - 0.02, 0, g);
     for (let k = 0; k < 4; k++) {
-      const ang = Math.PI / 4 + (k * Math.PI) / 2, lx = Math.cos(ang) * 0.46, lz = Math.sin(ang) * 0.46;
-      const leg = mesh(new THREE.CylinderGeometry(0.035, 0.05, SEAT, 12), steel, lx * 1.18, SEAT / 2, lz * 1.18, g); leg.rotation.set(lz * 0.16, 0, -lx * 0.16);
-      mesh(new THREE.SphereGeometry(0.055, 12, 8), black1, lx * 1.36, 0.04, lz * 1.36, g, false);
+      const ang = Math.PI / 4 + (k * Math.PI) / 2, cx = Math.cos(ang), cz = Math.sin(ang);
+      const top = new THREE.Vector3(cx * 0.5, SEAT - 0.02, cz * 0.5), bot = new THREE.Vector3(cx * 0.64, 0.06, cz * 0.64);
+      const dir = bot.clone().sub(top), len = dir.length();
+      const leg = mesh(new THREE.CylinderGeometry(0.036, 0.046, len, 12), steel, 0, 0, 0, g);
+      leg.position.copy(top.clone().add(bot).multiplyScalar(0.5)); leg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      const foot = mesh(new THREE.CylinderGeometry(0.05, 0.062, 0.07, 14), black1, bot.x, 0.035, bot.z, g, false);
     }
     mesh(new THREE.TorusGeometry(0.56, 0.018, 8, 40).rotateX(Math.PI / 2), steel, 0, 0.55, 0, g, false);
     const back = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.66, 0.78, 40, 1, true, Math.PI - 1.05, 2.1), new THREE.MeshStandardMaterial({ color: backM.color, metalness: backM.metalness, roughness: backM.roughness, side: THREE.DoubleSide, emissive: backM.emissive, emissiveIntensity: backM.emissiveIntensity }));
