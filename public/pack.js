@@ -89,16 +89,22 @@
   sl.fn = (t, dt) => { crowd.forEach((a) => { const m = a.mode; a.update(dt, { speed: m === 'Walk' ? 0.8 : 0, emote: m === 'Wave' ? 'wave' : m === 'Dance' ? 'dance' : m === 'Cheer' ? 'cheer' : '' }); a.object.rotation.y = Math.sin(t * 0.4 + a.phase) * 0.35; }); sl.cam.position.set(0, 2.6, 16); sl.cam.lookAt(0, 1.2, 0); };
 
   /* ---------- props ---------- */
-  const sp = stage($('cvProp'), { fov: 36, exposure: 0.9 }); studio(sp, 0xcfe6ff); sp.scene.children.find((c) => c.isMesh && c.geometry.type === 'CircleGeometry').material = K.toon(0x7fd66b);
+  const sp = stage($('cvProp'), { fov: 36, exposure: 0.95 });
+  sp.scene.background = new T.Color(0x20283a);
+  { const g = new T.TextureLoader().load('/tex/grass.jpg'); g.wrapS = g.wrapT = T.RepeatWrapping; g.repeat.set(10, 10); g.encoding = T.sRGBEncoding; g.anisotropy = 8;
+    const ground = new T.Mesh(new T.CircleGeometry(60, 64), new T.MeshStandardMaterial({ map: g, color: 0xb8c0a8, roughness: 0.95 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+    const sun = new T.DirectionalLight(0xfff1d8, 2.6); sun.position.set(14, 20, 10); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const c = sun.shadow.camera; c.left = c.bottom = -22; c.right = c.top = 22; c.far = 80; sun.shadow.bias = -0.0004;
+    const fill = new T.DirectionalLight(0x8fb4ff, 0.7); fill.position.set(-12, 8, -10);
+    sp.scene.add(ground, new T.HemisphereLight(0xcfe0ff, 0x4a5a3a, 0.75), sun, fill); }
   const PROPS = [
     ['Coin', () => K.makeCoin(), 'The Quorum token. A hexagon with a lime face that spins and sparkles, worth one point.', 3.2, 0.5],
-    ['Supply crate', () => { const g = new T.Group(); g.add(K.makeCrate(), K.makeParachute()); return g; }, 'What falls from the sky. A parachute slows it for the whole warning, then the crate lands and opens into coins.', 11, 3],
+    ['Supply crate', () => { const g = new T.Group(); g.add(K.makeCrate(), K.makeParachute()); return g; }, 'What falls from the sky. A parachute slows it for the whole warning, then the crate lands and opens into coins.', 9, 3],
     ['Beacon', () => K.makeBeacon(), 'A pillar of light you can see from anywhere in the world, with rings that spread from the landing spot.', 9, 3],
     ['Monument', () => K.makeMonument(), 'The Commons. A round table on a stone dais where every room starts, with a flag on a pole.', 16, 3],
     ['Lighthouse', () => K.makeLighthouse(), 'Cobalt and cream, with a beam that sweeps the lake. The best landmark for giving directions.', 30, 8],
-    ['Windmill', () => K.makeWindmill(), 'Turns slowly on the meadow. Easy to spot from the highlands.', 17, 4],
+    ['Windmill', () => K.makeWindmill(), 'Turns slowly on the meadow. Easy to spot from the highlands.', 12, 5.5],
     ['Cabin', () => K.makeCabin(), 'The camp near the forest edge, with a chimney and glowing windows at night.', 14, 2.5],
-    ['Campfire', () => K.makeCampfire(), 'Warm light and flicker at dusk. Players can sit here and emote.', 5, 0.8],
+    ['Campfire', () => K.makeCampfire(), 'Warm light and flicker at dusk. Players can sit here and emote.', 6, 1.2],
     ['Ruins', () => K.makeRuins(), 'Broken columns on the highlands, the hardest place to get to.', 16, 3],
     ['Bridge', () => K.makeBridge(10), 'A timber crossing for the narrow parts of the lake.', 14, 1],
   ];

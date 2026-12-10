@@ -534,9 +534,9 @@
   /* ---------- Blender-modelled props (glTF), with code-driven animation ---------- */
   const props = {}, propMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
   const KK = window.QKit, old = {};
-  ['makeLighthouse', 'makeWindmill', 'makeCabin', 'makeCampfire', 'makeMonument', 'makeRuins', 'makeBridge', 'makeCrate', 'makeCoin'].forEach((n) => (old[n] = KK[n]));
+  ['makeLighthouse', 'makeWindmill', 'makeCabin', 'makeCampfire', 'makeMonument', 'makeRuins', 'makeBridge', 'makeCrate', 'makeCoin', 'makeParachute'].forEach((n) => (old[n] = KK[n]));
   const wrap = (n) => (props[n] ? props[n].clone(true) : null);
-  KK.loadProps = () => Promise.all(['lighthouse', 'windmill', 'cabin', 'campfire', 'monument', 'ruins', 'bridge', 'crate', 'coin'].map((n) => new Promise((res) => new T.GLTFLoader().load('/models/' + n + '.glb', (g) => {
+  KK.loadProps = () => Promise.all(['lighthouse', 'windmill', 'cabin', 'campfire', 'monument', 'ruins', 'bridge', 'crate', 'coin', 'parachute'].map((n) => new Promise((res) => new T.GLTFLoader().load('/models/' + n + '.glb', (g) => {
     g.scene.traverse((o) => { if (o.isMesh) { o.material = propMat; o.castShadow = o.receiveShadow = true; } }); props[n] = g.scene; res();
   }, undefined, () => res()))));
   const gen = { makeRuins: 'ruins', makeBridge: 'bridge', makeCabin: 'cabin', makeCrate: 'crate', makeCoin: 'coin' };
@@ -555,11 +555,39 @@
     const g = wrap('monument'); if (!g) return old.makeMonument();
     const flag = g.getObjectByName('flag'); const w = new T.Group(); w.add(g); w.userData.tick = (t) => { if (flag) flag.rotation.y = Math.sin(t * 2.6) * 0.22 + Math.sin(t * 5.1) * 0.06; }; return w;
   };
+  KK.makeParachute = () => {
+    const g = wrap('parachute'); if (!g) return old.makeParachute();
+    const w = new T.Group(); w.add(g); return w;
+  };
+  const flameMat = (seed) => new T.ShaderMaterial({
+    transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { t: { value: 0 }, s: { value: seed } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'varying vec2 vUv; uniform float t; uniform float s;'
+      + 'float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }'
+      + 'float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }'
+      + 'void main(){ vec2 uv = vUv; float x = uv.x - 0.5;'
+      + ' float nn = n(vec2(uv.x * 3.0 + s, uv.y * 2.4 - t * 2.3)) * 0.6 + n(vec2(uv.x * 7.0 + s, uv.y * 5.0 - t * 3.6)) * 0.4;'
+      + ' float d = abs(x) / (0.46 * (1.0 - uv.y * 0.85) + 0.03);'
+      + ' float f = 1.0 - d - uv.y * 0.55 + (nn - 0.5) * 1.1;'
+      + ' float a = smoothstep(0.0, 0.4, f) * (1.0 - smoothstep(0.55, 1.0, uv.y));'
+      + ' vec3 c = mix(vec3(0.9, 0.18, 0.02), vec3(1.0, 0.62, 0.12), smoothstep(0.15, 0.7, f));'
+      + ' c = mix(c, vec3(1.0, 0.95, 0.7), smoothstep(0.65, 1.0, f));'
+      + ' gl_FragColor = vec4(c * 1.5, a); }',
+  });
   KK.makeCampfire = () => {
     const g = wrap('campfire'); if (!g) return old.makeCampfire();
-    const fire = new T.Mesh(new T.ConeGeometry(0.45, 1.5, 7), new T.MeshBasicMaterial({ color: 0xffb02e })); fire.position.y = 0.85;
-    const f2 = new T.Mesh(new T.ConeGeometry(0.28, 1.0, 7), new T.MeshBasicMaterial({ color: 0xff5a1f })); f2.position.y = 0.65;
-    const light = new T.PointLight(0xffa24a, 0, 24, 1.6); light.position.y = 1.4; const w = new T.Group(); w.add(g, fire, f2, light);
-    w.userData.tick = (t, night = 0) => { const k = 1 + Math.sin(t * 13) * 0.12 + Math.sin(t * 7.3) * 0.08; fire.scale.set(k, 1.1 - (k - 1), k); f2.scale.set(1 / k, k, 1 / k); light.intensity = night * 40 * k; }; return w;
+    const flames = new T.Group(); const mats = [];
+    for (let i = 0; i < 3; i++) { const m = flameMat(i * 4.7); mats.push(m); const p = new T.Mesh(new T.PlaneGeometry(1.7, 2.7), m); p.position.y = 1.35; p.rotation.y = (i * Math.PI) / 3; p.renderOrder = 3; flames.add(p); }
+    const EM = 36, ep = new Float32Array(EM * 3), es = [], er = K.rngOf ? K.rngOf(9) : Math.random;
+    for (let i = 0; i < EM; i++) es.push({ a: Math.random() * 6.28, r: Math.random() * 0.8, u: Math.random(), sp: 0.5 + Math.random() * 0.9 });
+    const eg = new T.BufferGeometry(); eg.setAttribute('position', new T.BufferAttribute(ep, 3));
+    const embers = new T.Points(eg, new T.PointsMaterial({ color: 0xffa040, size: 0.09, transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending }));
+    const glow = new T.Mesh(new T.CircleGeometry(1.5, 24), new T.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.35, depthWrite: false, blending: T.AdditiveBlending })); glow.rotation.x = -Math.PI / 2; glow.position.y = 0.2;
+    const light = new T.PointLight(0xffa24a, 0, 26, 1.6); light.position.y = 1.5; const w = new T.Group(); w.add(g, flames, embers, glow, light);
+    w.userData.tick = (t, night = 0) => {
+      mats.forEach((m) => (m.uniforms.t.value = t)); const k = 1 + Math.sin(t * 13) * 0.07 + Math.sin(t * 7.3) * 0.05; flames.scale.set(1, k, 1);
+      for (let i = 0; i < EM; i++) { const e = es[i]; e.u = (e.u + e.sp * 0.012) % 1; ep[i * 3] = Math.cos(e.a + t * 0.4) * e.r * (1 + e.u); ep[i * 3 + 1] = 0.5 + e.u * 3.4; ep[i * 3 + 2] = Math.sin(e.a + t * 0.4) * e.r * (1 + e.u); }
+      eg.attributes.position.needsUpdate = true; glow.material.opacity = 0.3 * k; light.intensity = (8 + night * 40) * k;
+    }; return w;
   };
 })();
