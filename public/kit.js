@@ -285,7 +285,7 @@
   }
 
   /* ---------- terrain / world ---------- */
-  const WORLD = { size: 640, seg: 220, water: -1.2 };
+  const WORLD = { size: 640, seg: 400, water: -1.2 };
   function makeWorldData(seed) {
     const N = makeNoise(seed), R = rngOf(seed ^ 0x9e3779b1);
     const lakeA = R() * TAU, lakeD = 120 + R() * 40, lakeC = { x: Math.cos(lakeA) * lakeD, z: Math.sin(lakeA) * lakeD };
@@ -312,14 +312,14 @@
     const names = ['pine_a', 'pine_b', 'oak_a', 'oak_b', 'oak_aut_a', 'oak_aut_b', 'rock_a', 'rock_b', 'bush_a'];
     return Promise.all(names.map((n) => new Promise((res) => new T.GLTFLoader().load('/models/' + n + '.glb', (g) => {
       g.scene.updateMatrixWorld(true); const parts = [];
-      g.scene.traverse((o) => { if (o.isMesh) { const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); const vc = !!geo.attributes.color; if (!vc) { geo.deleteAttribute('color'); } parts.push({ geo, mat: vc ? null : o.material }); } });
+      g.scene.traverse((o) => { if (o.isMesh) { const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); const hasMap = !!(o.material && o.material.map); if (hasMap) { o.material.side = T.DoubleSide; o.material.roughness = 0.9; o.material.metalness = 0; o.material.envMapIntensity = 0.8; } else if (!geo.attributes.color) geo.deleteAttribute('color'); parts.push({ geo, mat: hasMap ? o.material : null }); } });
       if (parts.length) assets[n] = parts; res();
     }, undefined, () => res()))));
   }
   const texLoader = new T.TextureLoader(), texCache = {};
   function tex(n) {
     if (texCache[n]) return texCache[n];
-    const t = texLoader.load('/tex/' + n + '.png'); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.anisotropy = 8; return (texCache[n] = t);
+    const t = texLoader.load('/tex/' + n + (n === 'grass' || n === 'ground_n' || n.startsWith('water_n') ? '.jpg' : '.png')); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = /_n/.test(n) ? T.LinearEncoding : T.sRGBEncoding; t.anisotropy = 8; return (texCache[n] = t);
   }
   function makeTerrain(wd) {
     const S = WORLD.size, seg = WORLD.seg, geo = new T.PlaneGeometry(S, S, seg, seg); geo.rotateX(-Math.PI / 2);
@@ -344,22 +344,24 @@
     }
     geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.setAttribute('aW', new T.BufferAttribute(aW, 4)); geo.setAttribute('aS', new T.BufferAttribute(aS, 1));
     const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
-    const U = { tG: { value: tex('grass') }, tD: { value: tex('dirt') }, tR: { value: tex('rock') }, tS: { value: tex('sand') }, tN: { value: tex('snow') } };
+    const U = { tNm: { value: tex('ground_n') }, uWater: { value: WORLD.water }, tG: { value: tex('grass') }, tD: { value: tex('dirt') }, tR: { value: tex('rock') }, tS: { value: tex('sand') }, tN: { value: tex('snow') } };
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aW; attribute float aS; varying vec4 vW; varying float vS; varying vec3 vWP;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = aW; vS = aS; vWP = position;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tG,tD,tR,tS,tN; varying vec4 vW; varying float vS; varying vec3 vWP;\nvec4 lay(sampler2D t, vec2 p, float s){ vec4 a=texture2D(t,p/s); vec4 b=texture2D(t,p/(s*0.29)+0.37); return mix(a,b,0.30); }')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tG,tD,tR,tS,tN,tNm; uniform float uWater; varying vec4 vW; varying float vS; varying vec3 vWP;\nvec4 lay(sampler2D t, vec2 p, float s){ vec4 a=texture2D(t,p/s); vec4 b=texture2D(t,p/(s*0.29)+0.37); return mix(a,b,0.30); }')
         .replace('#include <map_fragment>', `vec2 wp = vWP.xz;
-          vec4 cg = lay(tG, wp, 7.0), cd = lay(tD, wp, 5.5), cr = lay(tR, wp, 9.0), cs = lay(tS, wp, 6.0), cn = lay(tN, wp, 8.0);
+          vec4 cg = lay(tG, wp, 5.0); cg.a = dot(cg.rgb, vec3(0.3, 0.59, 0.11)); vec4 cd = lay(tD, wp, 5.5), cr = lay(tR, wp, 9.0), cs = lay(tS, wp, 6.0), cn = lay(tN, wp, 8.0);
           vec4 ground = cg*vW.x + cd*vW.y + cr*vW.z + cs*vW.w;
           vec4 tex = mix(ground, cn, vS);
           float hgt = tex.a;
-          diffuseColor.rgb *= tex.rgb * 1.0;
-          float rough = clamp(0.93*vW.x + 0.95*vW.y + 0.78*vW.z + 0.95*vW.w, 0.0, 1.0); rough = mix(rough, 0.6, vS);`)
+          float wet = smoothstep(uWater + 1.15, uWater + 0.1, vWP.y);
+          diffuseColor.rgb *= tex.rgb * mix(1.0, 0.55, wet);
+          float rough = clamp(0.93*vW.x + 0.95*vW.y + 0.78*vW.z + 0.95*vW.w, 0.0, 1.0); rough = mix(rough, 0.6, vS); rough = mix(rough, 0.28, wet);`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = rough;')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-          { vec2 dH = vec2(dFdx(hgt), dFdy(hgt)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 grad = sign(det) * (dH.x * r1 + dH.y * r2); normal = normalize(abs(det) * normal - 2.5 * grad); }`);
+          { vec2 dH = vec2(dFdx(hgt), dFdy(hgt)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 grad = sign(det) * (dH.x * r1 + dH.y * r2); normal = normalize(abs(det) * normal - 1.2 * grad); }
+          { vec3 n1 = texture2D(tNm, wp / 3.2).xyz * 2.0 - 1.0, n2 = texture2D(tNm, wp / 0.8 + 0.5).xyz * 2.0 - 1.0; vec3 pert = vec3(n1.x + n2.x * 0.6, 0.0, -(n1.y + n2.y * 0.6)) * 0.55 * (1.0 - vS * 0.7); normal = normalize(normal + (viewMatrix * vec4(pert, 0.0)).xyz); }`);
     };
     const m = new T.Mesh(geo, mat); m.receiveShadow = true; return m;
   }
@@ -371,13 +373,13 @@
     }
     const ht = new T.DataTexture(buf, N, N, T.RGBAFormat); ht.minFilter = ht.magFilter = T.NearestFilter; ht.needsUpdate = true;
     const geo = new T.PlaneGeometry(S * 1.6, S * 1.6, 1, 1); geo.rotateX(-Math.PI / 2);
-    const u = { uT: { value: 0 }, tH: { value: ht }, uS: { value: S }, uN: { value: N }, uW: { value: WORLD.water }, uHM: { value: new T.Vector2(HMIN, HR) } };
+    const u = { uT: { value: 0 }, tW1: { value: tex('water_n1') }, tW2: { value: tex('water_n2') }, tH: { value: ht }, uS: { value: S }, uN: { value: N }, uW: { value: WORLD.water }, uHM: { value: new T.Vector2(HMIN, HR) } };
     const mat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.05, metalness: 0.0, transparent: true, opacity: 1, envMapIntensity: 1.5, depthWrite: false });
     mat.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, u);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        uniform float uT, uS, uN, uW; uniform sampler2D tH; uniform vec2 uHM; varying vec3 vWp;
+        uniform float uT, uS, uN, uW; uniform sampler2D tH, tW1, tW2; uniform vec2 uHM; varying vec3 vWp;
         float dec(vec2 uv){ vec4 c = texture2D(tH, uv); return uHM.x + (c.r * 255.0 * 256.0 + c.g * 255.0) / 65535.0 * uHM.y; }
         float hAt(vec2 w){ vec2 p = w / uS + 0.5; vec2 q = p * uN - 0.5; vec2 f = fract(q), b = (floor(q) + 0.5) / uN, o = vec2(1.0 / uN);
           float h00 = dec(b), h10 = dec(b + vec2(o.x, 0.)), h01 = dec(b + vec2(0., o.y)), h11 = dec(b + o); return mix(mix(h00, h10, f.x), mix(h01, h11, f.x), f.y); }
@@ -396,6 +398,7 @@
           { vec2 p = vWp.xz; float dx = 0.0, dz = 0.0;
             dx += cos(p.x*0.35 + p.y*0.12 + uT*0.9)*0.35*0.10 + cos(p.x*1.1 - p.y*0.7 + uT*1.7)*0.9*0.035 + cos(p.x*2.7 + p.y*3.1 - uT*2.6)*2.9*0.010;
             dz += cos(p.x*0.12 + p.y*0.31 - uT*0.7)*0.31*0.10 + cos(p.x*0.6 + p.y*1.3 - uT*1.4)*1.3*0.035 + cos(p.x*3.3 - p.y*2.4 + uT*2.1)*3.3*0.010;
+            vec3 a1 = texture2D(tW1, p / 9.0 + vec2(uT * 0.012, uT * 0.008)).xyz * 2.0 - 1.0, a2 = texture2D(tW2, p / 3.3 - vec2(uT * 0.02, -uT * 0.015)).xyz * 2.0 - 1.0; dx += (a1.x * 0.5 + a2.x * 0.35) * 0.55; dz += (a1.y * 0.5 + a2.y * 0.35) * 0.55;
             vec3 nW = normalize(vec3(-dx, 1.0, -dz)); normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz); }`);
     };
     const m = new T.Mesh(geo, mat); m.position.y = WORLD.water; m.userData.u = u; m.renderOrder = 2; return m;
