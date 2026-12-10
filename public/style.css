@@ -212,6 +212,6 @@ body.land .wordmark i{background:var(--o)}
 .room-card b{font-size:clamp(24px,3vw,40px);letter-spacing:-.02em;font-weight:800}
 .rbar{box-shadow:0 1px 0 var(--k3)}
 .mtabs button[aria-selected=true]{background:var(--o);color:var(--k)}
-@media(max-width:900px){.authsplit{grid-template-columns:1fr}.side{min-height:0;padding:7vh var(--pad) 44vw}.f3{display:none}.f1{right:6%;bottom:6%;width:140px;min-height:96px}.f2{right:42%;bottom:3%;width:130px;min-height:90px}.fl{padding:14px}.f4{right:40%;bottom:30%}.f5{right:10%;bottom:32%}.apphero{padding:7vh var(--pad)}}
+@media(max-width:900px){.authsplit{grid-template-columns:1fr}.side{min-height:0;padding:7vh var(--pad) 44vw}.f3{display:none}.f1{right:6%;bottom:6%;width:140px;min-height:96px}.f2{right:42%;bottom:3%;width:130px;min-height:90px}.fl{padding:14px}.f4{right:60%;bottom:42%}.f5{right:10%;bottom:34%}.apphero{padding:7vh var(--pad)}}
 @media(prefers-reduced-motion:reduce){.fl{animation:none}}
 .lost{min-height:calc(100vh - 60px);align-content:center}.lost h1{font-size:clamp(46px,8vw,128px);line-height:.95;letter-spacing:-.04em;font-weight:800;font-stretch:112%;max-width:11ch}
