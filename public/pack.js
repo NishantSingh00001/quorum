@@ -25,7 +25,7 @@
   const world = K.buildWorld(sw.scene, K.hashStr('LOWLAND'), { shadow: 2048, renderer: sw.r });
   const hv = { yaw: 0.6, pitch: 0.42, idle: 0 }; drag($('cvWorld'), hv);
   const fx = K.makeFx(sw.scene);
-  Promise.all([K.loadAssets(), K.loadProps()]).then(() => world.rescatter());
+  Promise.all([K.loadAssets(), K.loadProps(), K.loadManifests()]).then(() => world.rescatter());
   function setMood(m) { world.setMood(m); sw.r.setClearColor(world.mood.fog); document.querySelectorAll('#mood button').forEach((b) => { b.className = 'btn sm' + (b.dataset.m === m ? '' : ' alt'); }); }
   document.querySelectorAll('#mood button').forEach((b) => (b.onclick = () => setMood(b.dataset.m))); setMood('golden');
   const focus = new T.Vector3(0, 4, 0), wp = { x: 0, z: 0 }, fly = { on: false, a: 0.6 }, S = world.stream; let ro = 0;

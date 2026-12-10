@@ -572,12 +572,20 @@
     nx = clamp(nx, -LIM, LIM); nz = clamp(nz, -LIM, LIM);
     /* slope block */
     const hn = wd.height(nx, nz), rise = (hn - wd.height(b.x, b.z)) / Math.max(0.001, Math.hypot(nx - b.x, nz - b.z));
-    if (b.grounded && rise > P.maxSlope * 1.9) { nx = b.x; nz = b.z; b.vx *= 0.3; b.vz *= 0.3; }
+    if (b.grounded && b.onFloor !== true && rise > P.maxSlope * 1.9) { nx = b.x; nz = b.z; b.vx *= 0.3; b.vz *= 0.3; }
     /* circle colliders */
-    if (cols) for (const c of cols) { const ddx = nx - c.x; if (ddx > 4 || ddx < -4) continue; const ddz = nz - c.z, d = Math.hypot(ddx, ddz), m = c.r + P.radius; if (d < m && d > 1e-4) { nx = c.x + (ddx / d) * m; nz = c.z + (ddz / d) * m; } }
+    let fy = -99;
+    if (cols) for (const c of cols) {
+      if (c.hx === undefined) { const ddx = nx - c.x; if (ddx > 4 || ddx < -4) continue; const ddz = nz - c.z, d = Math.hypot(ddx, ddz), m = c.r + P.radius; if (d < m && d > 1e-4) { nx = c.x + (ddx / d) * m; nz = c.z + (ddz / d) * m; } continue; }
+      const rx = nx - c.x, rz = nz - c.z; if (Math.abs(rx) + Math.abs(rz) > c.R + 2) continue;
+      const u = rx * c.cs + rz * c.sn, v = -rx * c.sn + rz * c.cs;
+      if (c.y !== undefined) { if (Math.abs(u) < c.hx && Math.abs(v) < c.hz && b.y >= c.y - 0.75) fy = Math.max(fy, c.y); continue; }
+      const ex = c.hx + P.radius, ez = c.hz + P.radius;
+      if (Math.abs(u) < ex && Math.abs(v) < ez && b.y < c.top) { let pu = u, pv = v; if (ex - Math.abs(u) < ez - Math.abs(v)) pu = Math.sign(u || 1) * ex; else pv = Math.sign(v || 1) * ez; nx = c.x + pu * c.cs - pv * c.sn; nz = c.z + pu * c.sn + pv * c.cs; }
+    }
     b.x = nx; b.z = nz; b.y += b.vy * dt;
-    const gy = Math.max(wd.height(b.x, b.z), b.swim || inWater ? WORLD.water - 0.6 : -99);
-    b.landed = false;
+    const gy = fy > -99 ? fy : Math.max(wd.height(b.x, b.z), b.swim || inWater ? WORLD.water - 0.6 : -99);
+    b.landed = false; b.onFloor = fy > -99;
     if (b.y <= gy) { if (!b.grounded && b.vy < -3) { b.landed = Math.abs(b.vy); if (b.landed > P.landStun) { b.vx *= 0.35; b.vz *= 0.35; } } b.y = gy; b.vy = 0; b.grounded = true; } else if (b.y > gy + 0.06) b.grounded = false;
     if (b.swim && b.y < WORLD.water - 0.35) { b.y = WORLD.water - 0.35; if (b.vy < 0) b.vy = 0; b.grounded = false; }
     const sp = Math.hypot(b.vx, b.vz); b.speed = sp / P.walk;
@@ -594,9 +602,20 @@
   const KK = window.QKit, old = {};
   ['makeLighthouse', 'makeWindmill', 'makeCabin', 'makeCampfire', 'makeMonument', 'makeRuins', 'makeBridge', 'makeCrate', 'makeCoin', 'makeParachute'].forEach((n) => (old[n] = KK[n]));
   const wrap = (n) => (props[n] ? props[n].clone(true) : null);
-  KK.loadProps = () => Promise.all(['lighthouse', 'windmill', 'cabin', 'campfire', 'monument', 'ruins', 'bridge', 'crate', 'coin', 'parachute'].map((n) => new Promise((res) => new T.GLTFLoader().load('/models/' + n + '.glb', (g) => {
+  KK.loadProps = () => Promise.all(['lighthouse', 'windmill', 'cabin', 'campfire', 'monument', 'ruins', 'bridge', 'crate', 'coin', 'parachute', 'barn', 'chapel', 'tavern', 'watchtower', 'market', 'pier', 'circle'].map((n) => new Promise((res) => new T.GLTFLoader().load('/models/' + n + '.glb', (g) => {
     g.scene.traverse((o) => { if (o.isMesh) { const ca = o.geometry.attributes.color; if (ca && !o.geometry.userData.lin) { for (let i = 0; i < ca.count; i++) ca.setXYZ(i, Math.pow(ca.getX(i), 2.2), Math.pow(ca.getY(i), 2.2), Math.pow(ca.getZ(i), 2.2)); o.geometry.userData.lin = 1; ca.needsUpdate = true; } o.material = propMat; o.castShadow = o.receiveShadow = true; } }); props[n] = g.scene; res();
   }, undefined, () => res()))));
+  KK.man = {};
+  KK.loadManifests = () => Promise.all(['cabin', 'barn', 'chapel', 'tavern', 'watchtower', 'market', 'pier', 'circle'].map((n) => fetch('/models/' + n + '.json').then((r) => r.json()).then((j) => { KK.man[n] = j; }).catch(() => {})));
+  KK.makeStruct = (n) => wrap(n);
+  KK.structCols = (n, x, y, z, ry) => {
+    const m = KK.man[n]; if (!m) return []; const co = Math.cos(ry), si = Math.sin(ry), out = [], H = { cabin: 3.2, barn: 5, chapel: 5.4, tavern: 4, watchtower: 12, market: 2.6, pier: 0, circle: 2.6 }[n] || 3;
+    const tp = (lx, lz) => [x + lx * co + lz * si, z - lx * si + lz * co];
+    for (const w of m.walls) { const [cx, cz] = tp(w[0], w[1]), ph = w[4] - ry; out.push({ x: cx, z: cz, hx: w[2], hz: w[3], cs: Math.cos(ph), sn: Math.sin(ph), R: Math.hypot(w[2], w[3]), top: y + H }); }
+    for (const f of m.floors) { const [cx, cz] = tp(f[0], f[1]), ph = f[4] - ry; out.push({ x: cx, z: cz, hx: f[2], hz: f[3], cs: Math.cos(ph), sn: Math.sin(ph), R: Math.hypot(f[2], f[3]), y: y + f[5] }); }
+    for (const c of m.circles) { const [cx, cz] = tp(c[0], c[1]); out.push({ x: cx, z: cz, r: c[2] }); }
+    return out;
+  };
   const gen = { makeRuins: 'ruins', makeBridge: 'bridge', makeCabin: 'cabin', makeCrate: 'crate', makeCoin: 'coin' };
   Object.entries(gen).forEach(([fn, n]) => { KK[fn] = (...a) => wrap(n) || old[fn](...a); });
   KK.makeLighthouse = () => {
