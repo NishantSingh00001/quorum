@@ -11,6 +11,7 @@
 <script src="/config.js" defer></script>
 <script src="/db.js" defer></script>
 <script src="/code.js"></script>
+<script src="/decide.js"></script>
 <script src="/room.js" defer></script>
 </head>
 <body class="room">
@@ -21,12 +22,21 @@
   <div class="mtabs" role="tablist">
     <button role="tab" data-tab="canvas" aria-selected="true">Canvas</button>
     <button role="tab" data-tab="code" aria-selected="false">Code</button>
-    <button role="tab" disabled title="In build">Decide</button>
+    <button role="tab" data-tab="decide" aria-selected="false">Decide</button>
     <button role="tab" disabled title="In build">Break room</button>
   </div>
   <div class="who" id="who" aria-label="People in this room"></div>
 </header>
 <section class="codeview" id="codeView" hidden><div class="gut" id="gut" aria-hidden="true"></div><div class="srcwrap"><textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Shared code" wrap="off"></textarea><div class="carets" id="carets"></div></div></section>
+<section class="decideview" id="decideView" hidden>
+  <form class="pform" id="pollForm">
+    <h2>New poll</h2>
+    <label>Question<input id="pq" maxlength="140" autocomplete="off"></label>
+    <label>Options, one per line<textarea id="po" rows="5" maxlength="700"></textarea></label>
+    <button class="btn" type="submit">Ask the room</button>
+  </form>
+  <div class="polls" id="polls"></div>
+</section>
 <div class="stagewrap" id="wrap">
   <canvas id="board"></canvas>
   <div class="tools" id="tools" role="toolbar" aria-label="Tools"></div>
