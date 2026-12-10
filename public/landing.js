@@ -5,7 +5,7 @@
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   let pr = Math.min(devicePixelRatio, 1.75); renderer.setPixelRatio(pr);
   renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
 
@@ -16,11 +16,11 @@
     panel(20, 10, [0, 20, 6], 0xffffff, 5); panel(4, 22, [-22, 2, 6], 0xffffff, 3); panel(4, 22, [22, 2, -6], 0xd4ff3a, 4); panel(16, 3, [0, -6, 22], 0xffffff, 1.5);
     const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(sc, 0.02).texture; pm.dispose();
   })();
-  const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(-6, 12, 8); key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
-  Object.assign(key.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 2, far: 40 }); key.shadow.bias = -0.0006; scene.add(key);
+  const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(-6, 12, 8); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 4;
+  Object.assign(key.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 2, far: 45 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03; scene.add(key);
 
   const M = (c, m, r, x) => new THREE.MeshStandardMaterial(Object.assign({ color: c, metalness: m, roughness: r }, x));
-  const graphite = M(0x14161f, 0.8, 0.36), steel = M(0xc9ccd6, 1, 0.24), lime = M(0xd4ff3a, 0.1, 0.4, { emissive: 0xaadd00, emissiveIntensity: 0.35 }), white = M(0xf4f6ff, 0.2, 0.5);
+  const black1 = M(0x07080d, 0.2, 0.7), graphite = M(0x14161f, 0.8, 0.36), steel = M(0xc9ccd6, 1, 0.24), lime = M(0xd4ff3a, 0.1, 0.4, { emissive: 0xaadd00, emissiveIntensity: 0.35 }), white = M(0xf4f6ff, 0.2, 0.5);
   const v2 = (a) => a.map((p) => new THREE.Vector2(p[0], p[1]));
   const mesh = (g, m, x, y, z, parent, cast = true) => { const o = new THREE.Mesh(g, m); o.position.set(x || 0, y || 0, z || 0); o.castShadow = cast; o.receiveShadow = true; (parent || root).add(o); return o; };
   const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.encoding = THREE.sRGBEncoding; return t; };
@@ -37,21 +37,29 @@
   const tableTop = mesh(new THREE.LatheGeometry(v2([[0, 0.2], [2.95, 0.2], [3.1, 0.14], [3.14, 0.04], [3.1, -0.06], [0.9, -0.1], [0, -0.1]]), 96), graphite, 0, 0, 0); tableTop.material.side = THREE.DoubleSide;
   const inlay = mesh(new THREE.CircleGeometry(2.9, 96).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.25, metalness: 0.4 }), 0, 0.205, 0, root, false);
   mesh(new THREE.TorusGeometry(3.05, 0.045, 12, 128).rotateX(Math.PI / 2), lime, 0, 0.2, 0, root, false);
-  mesh(new THREE.CylinderGeometry(0.34, 0.6, 2.1, 40), steel, 0, -1.15, 0);
+  mesh(new THREE.LatheGeometry(v2([[0.001, -2.3], [0.62, -2.28], [0.5, -2.1], [0.34, -1.7], [0.3, -1.0], [0.34, -0.45], [0.8, -0.12], [0.001, -0.1]]), 64), steel, 0, 0, 0).material = M(0xc9ccd6, 1, 0.24, { side: THREE.DoubleSide });
   mesh(new THREE.CylinderGeometry(1.5, 1.7, 0.16, 64), steel, 0, FLOOR + 0.1, 0);
   mesh(new THREE.TorusGeometry(1.7, 0.03, 10, 96).rotateX(Math.PI / 2), lime, 0, FLOOR + 0.2, 0, root, false);
 
-  /* chairs */
-  const chairs = [];
+  /* chairs: seat height is about 60 percent of the table height, legs stand on the floor */
+  const chairs = [], SEAT = 1.5;
   for (let i = 0; i < 8; i++) {
-    const t = (i / 8) * Math.PI * 2, g = new THREE.Group(); g.position.set(Math.cos(t) * 4.5, -0.55, Math.sin(t) * 4.5); g.rotation.y = -t - Math.PI / 2; root.add(g);
-    mesh(new THREE.CylinderGeometry(0.62, 0.58, 0.16, 40), i === 0 ? lime : white, 0, 0, 0, g);
-    const back = mesh(new THREE.CylinderGeometry(0.66, 0.66, 0.78, 32, 1, true, -1.0, 2.0), i === 0 ? lime : graphite, 0, 0.5, 0.05, g); back.material = back.material.clone(); back.material.side = THREE.DoubleSide; back.rotation.y = Math.PI;
-    mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.8, 12), steel, 0, -0.5, 0, g);
-    for (let k = 0; k < 4; k++) { const l = mesh(new THREE.BoxGeometry(0.7, 0.05, 0.08), steel, 0, -0.88, 0, g); l.rotation.y = (k / 4) * Math.PI; }
+    const t = (i / 8) * Math.PI * 2, g = new THREE.Group(); g.position.set(Math.cos(t) * 4.5, FLOOR, Math.sin(t) * 4.5); g.rotation.y = -t - Math.PI / 2; root.add(g);
+    const me = i === 0, seatM = me ? lime : white, backM = me ? lime : graphite;
+    mesh(new THREE.CylinderGeometry(0.64, 0.6, 0.14, 48), seatM, 0, SEAT + 0.07, 0, g);
+    mesh(new THREE.TorusGeometry(0.62, 0.05, 10, 48).rotateX(Math.PI / 2), seatM, 0, SEAT + 0.1, 0, g);
+    mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.06, 48), steel, 0, SEAT - 0.02, 0, g);
+    for (let k = 0; k < 4; k++) {
+      const ang = Math.PI / 4 + (k * Math.PI) / 2, lx = Math.cos(ang) * 0.46, lz = Math.sin(ang) * 0.46;
+      const leg = mesh(new THREE.CylinderGeometry(0.035, 0.05, SEAT, 12), steel, lx * 1.18, SEAT / 2, lz * 1.18, g); leg.rotation.set(lz * 0.16, 0, -lx * 0.16);
+      mesh(new THREE.SphereGeometry(0.055, 12, 8), black1, lx * 1.36, 0.04, lz * 1.36, g, false);
+    }
+    mesh(new THREE.TorusGeometry(0.56, 0.018, 8, 40).rotateX(Math.PI / 2), steel, 0, 0.55, 0, g, false);
+    const back = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.66, 0.78, 40, 1, true, Math.PI - 1.05, 2.1), new THREE.MeshStandardMaterial({ color: backM.color, metalness: backM.metalness, roughness: backM.roughness, side: THREE.DoubleSide, emissive: backM.emissive, emissiveIntensity: backM.emissiveIntensity }));
+    back.position.set(0, SEAT + 0.55, 0); back.castShadow = true; back.receiveShadow = true; g.add(back);
     chairs.push(g);
   }
-  const catcher = new THREE.Mesh(new THREE.CircleGeometry(14, 48).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.35 }));
+  const catcher = new THREE.Mesh(new THREE.CircleGeometry(14, 48).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.5 }));
   catcher.position.y = FLOOR; catcher.receiveShadow = true; scene.add(catcher);
 
   /* floating screens */
@@ -121,7 +129,7 @@
     ptr.sx += (ptr.x - ptr.sx) * 0.05; ptr.sy += (ptr.y - ptr.sy) * 0.05;
     const intro = still ? 1 : Math.min(1, t / 1800), e = ease(intro), sp = ease(S);
     root.rotation.y = (still ? 0.5 : t * 0.00018) + ptr.sx * 0.5 + yawDrag + S * 1.4; root.rotation.x = ptr.sy * 0.06;
-    chairs.forEach((c, i) => { const d = Math.max(0, Math.min(1, e * 1.6 - i * 0.07)); c.position.y = -0.55 - (1 - ease(d)) * 5; c.scale.setScalar(0.2 + 0.8 * ease(d)); });
+    chairs.forEach((c, i) => { const d = Math.max(0, Math.min(1, e * 1.6 - i * 0.07)); c.position.y = FLOOR - (1 - ease(d)) * 5; c.scale.setScalar(0.2 + 0.8 * ease(d)); });
     screens.forEach((s, i) => {
       const a = s.a + (still ? 0 : t * 0.00012) + sp * 0.8, R = 4.4 + sp * 1.4, k = ease(Math.max(0, Math.min(1, e * 1.5 - 0.3 - i * 0.12)));
       s.grp.position.set(Math.cos(a) * R * k, 3.5 + sp * 0.8 + (still ? 0 : Math.sin(t * 0.0013 + i * 1.7) * 0.14) - (1 - k) * 3, Math.sin(a) * R * k);
