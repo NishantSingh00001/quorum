@@ -52,6 +52,12 @@
     if (error) return msg(error.message.includes('disabled') ? 'Guest access is switched off for this project. Create an account instead.' : error.message);
     location.replace(next);
   }
+  document.querySelectorAll('.oauth button').forEach((b) => { b.onclick = async () => {
+    msg('');
+    const opts = { redirectTo: location.origin + '/login?next=' + encodeURIComponent(next), scopes: b.dataset.p === 'azure' ? 'email profile' : undefined };
+    const { error } = guestUser ? await window.sb.auth.linkIdentity({ provider: b.dataset.p, options: opts }) : await window.sb.auth.signInWithOAuth({ provider: b.dataset.p, options: opts });
+    if (error) msg(/not enabled|unsupported/i.test(error.message) ? b.textContent + ' sign in is not switched on for this project yet.' : error.message);
+  }; });
   $('guest').onclick = guest;
   if (q.get('guest')) guest();
 })();
