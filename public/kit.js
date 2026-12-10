@@ -8,8 +8,8 @@
 
   /* ---------- palette ---------- */
   const PAL = {
-    ink: 0x0a0c14, cobalt: 0x2338ff, lime: 0xd4ff3a, coral: 0xff6b4a, sky: 0x59c3ff, sun: 0xffd24a, violet: 0x7b8cff,
-    cream: 0xf3ead8, bark: 0x6b4a34, stone: 0x8d93a8, stone2: 0x5c6178,
+    ink: 0x14161c, cobalt: 0x3f5f80, lime: 0xd1b13c, coral: 0x9c4331, sky: 0x86a9c0, sun: 0xf0c35a, violet: 0x6c6f94,
+    cream: 0xdcd2bd, bark: 0x4a3626, stone: 0x8c8982, stone2: 0x65625d,
     skins: [0xffdcb8, 0xf5bd94, 0xd99a6c, 0xb87a4b, 0x8d5a36, 0x5e3920, 0xffe7d6, 0xe8b0a0],
     hair: [0x1a1420, 0x3b2418, 0x6e4a2b, 0xc08a3e, 0xe7c76a, 0xd9503a, 0x2338ff, 0xd4ff3a, 0xf3ead8, 0xff7ab6],
     cloth: [0xd4ff3a, 0x2338ff, 0xff6b4a, 0x59c3ff, 0xffd24a, 0x7b8cff, 0xf3ead8, 0x1d2238, 0x2fbf71, 0xff7ab6, 0x8d5a36, 0x0a0c14],
@@ -24,7 +24,7 @@
   function toon(color, o = {}) {
     const key = color + '|' + (o.flat ? 1 : 0) + '|' + (o.vc ? 1 : 0) + '|' + (o.emissive || 0) + '|' + (o.side || 0);
     if (!o.fresh && matCache.has(key)) return matCache.get(key);
-    const m = new T.MeshToonMaterial({ color, gradientMap: rampTex, flatShading: !!o.flat, vertexColors: !!o.vc, emissive: o.emissive || 0, side: o.side || T.FrontSide });
+    const m = new T.MeshStandardMaterial({ color, roughness: o.rough != null ? o.rough : 0.86, metalness: o.metal || 0, flatShading: false, vertexColors: !!o.vc, emissive: o.emissive || 0, side: o.side || T.FrontSide });
     if (!o.fresh) matCache.set(key, m); return m;
   }
   const hullMats = new Map();
@@ -36,7 +36,7 @@
   }
   function mesh(geo, color, o = {}) {
     const m = new T.Mesh(geo, o.material || toon(color, o)); m.castShadow = o.cast !== false; m.receiveShadow = o.receive !== false;
-    if (o.outline !== 0) { const h = new T.Mesh(geo, hullMat(o.outline || 0.03)); m.add(h); }
+    if (o.outline > 0 && !T.QUORUM_PBR) { const h = new T.Mesh(geo, hullMat(o.outline || 0.03)); m.add(h); }
     return m;
   }
   const grp = (...c) => { const g = new T.Group(); c.forEach((x) => x && g.add(x)); return g; };
@@ -177,7 +177,7 @@
     const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
     x.fillStyle = '#d4ff3a'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#0a0c14'; x.font = '900 84px Archivo, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('Q', 64, 70);
     const tex = new T.CanvasTexture(cv); tex.encoding = T.sRGBEncoding;
-    const face = new T.MeshToonMaterial({ map: tex, gradientMap: rampTex, emissive: 0x4a5a00, emissiveIntensity: 0.6 });
+    const face = new T.MeshStandardMaterial({ map: tex, roughness: 0.3, metalness: 0.9, emissive: 0x3a2c00, emissiveIntensity: 0.25 });
     const body = mesh(new T.CylinderGeometry(0.5, 0.5, 0.12, 6), PAL.lime, { outline: 0.035 }); body.rotation.x = Math.PI / 2;
     const rim = mesh(new T.CylinderGeometry(0.5, 0.5, 0.15, 6), 0xa9d220, { outline: 0 }); rim.rotation.x = Math.PI / 2; rim.scale.set(1, 0.7, 1);
     const pl = new T.Mesh(new T.CircleGeometry(0.4, 6), face); pl.position.z = 0.075; const pb = pl.clone(); pb.position.z = -0.075; pb.rotation.y = Math.PI;
@@ -197,7 +197,7 @@
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 8; const x = cv.getContext('2d');
     for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#f3ead8' : '#2338ff'; x.fillRect(i * 32, 0, 32, 8); }
     const tex = new T.CanvasTexture(cv); tex.encoding = T.sRGBEncoding; tex.wrapS = T.RepeatWrapping;
-    const canopy = new T.Mesh(new T.SphereGeometry(2.4, 24, 10, 0, TAU, 0, 1.35), new T.MeshToonMaterial({ map: tex, gradientMap: rampTex, side: T.DoubleSide })); canopy.position.y = 4.2; canopy.castShadow = true;
+    const canopy = new T.Mesh(new T.SphereGeometry(2.4, 24, 10, 0, TAU, 0, 1.35), new T.MeshStandardMaterial({ map: tex, roughness: 0.9, side: T.DoubleSide })); canopy.position.y = 4.2; canopy.castShadow = true;
     g.add(canopy);
     const mat = new T.LineBasicMaterial({ color: PAL.ink });
     for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU, p = [new T.Vector3(Math.cos(a) * 2.2, 3.6 + 0.0, Math.sin(a) * 2.2), new T.Vector3(Math.cos(a) * 0.5, 1.3, Math.sin(a) * 0.5)]; g.add(new T.Line(new T.BufferGeometry().setFromPoints(p), mat)); }
@@ -306,37 +306,87 @@
     }
     return { seed, N, R, height, biome, lakeC, peakC };
   }
-  const BIOME_COL = { meadow: [0x7fd66b, 0x69c85c], forest: [0x3f9d63, 0x37895a], autumn: [0xe0a23a, 0xd0742e], sand: [0xf0dba0, 0xe6cb86], rock: [0x8d93a8, 0x777d94], snow: [0xf4f8ff, 0xdfe9fb] };
+  const BIOME_COL = { meadow: [0xb8c88a, 0xa9bd7a], forest: [0x8fae82, 0x83a276], autumn: [0xd9a05a, 0xc88442], sand: [0xf0dfb8, 0xe6d2a4], rock: [0xa9a49c, 0x9a958d], snow: [0xffffff, 0xf2f6fb] };
+  const texLoader = new T.TextureLoader(), texCache = {};
+  function tex(n) {
+    if (texCache[n]) return texCache[n];
+    const t = texLoader.load('/tex/' + n + '.png'); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.anisotropy = 8; return (texCache[n] = t);
+  }
   function makeTerrain(wd) {
     const S = WORLD.size, seg = WORLD.seg, geo = new T.PlaneGeometry(S, S, seg, seg); geo.rotateX(-Math.PI / 2);
-    const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new T.Color(), rr = rngOf(wd.seed ^ 77);
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i), z = pos.getZ(i), h = wd.height(x, z); pos.setY(i, h);
-      const b = wd.biome(x, z, h), pair = BIOME_COL[b]; c.set(pair[(rr() * 2) | 0]);
-      if (h < WORLD.water + 0.3 && b !== 'sand') c.set(0xb8a874);
-      const j = (rr() - 0.5) * 0.05; c.offsetHSL(0, 0, j); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    const pos = geo.attributes.position, n = pos.count, col = new Float32Array(n * 3), aW = new Float32Array(n * 4), aS = new Float32Array(n), c = new T.Color(), rr = rngOf(wd.seed ^ 77), nz = makeNoise(wd.seed ^ 5);
+    const hs = new Float32Array(n);
+    for (let i = 0; i < n; i++) { hs[i] = wd.height(pos.getX(i), pos.getZ(i)); pos.setY(i, hs[i]); }
+    geo.computeVertexNormals(); const nor = geo.attributes.normal;
+    for (let i = 0; i < n; i++) {
+      const x = pos.getX(i), z = pos.getZ(i), h = hs[i], b = wd.biome(x, z, h), slope = 1 - nor.getY(i), pair = BIOME_COL[b];
+      c.set(pair[(rr() * 2) | 0]); const j = (rr() - 0.5) * 0.06; c.offsetHSL(0, 0, j); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+      const patch = nz.fbm(x * 0.045, z * 0.045, 3) * 0.5 + 0.5, fine = nz.fbm(x * 0.2 + 40, z * 0.2, 2) * 0.5 + 0.5;
+      let g = 1, d = 0, r = 0, sa = 0, sn = 0;
+      if (b === 'forest' || b === 'autumn') { d = smooth(0.35, 0.7, patch) * 0.8; g = 1 - d; }
+      if (b === 'meadow') { d = smooth(0.62, 0.85, fine * patch) * 0.45; g = 1 - d; }
+      if (b === 'rock') { r = 0.55; g = 0.25; d = 0.2; }
+      r = Math.max(r, smooth(0.16, 0.34, slope + (fine - 0.5) * 0.06));
+      if (b === 'sand' || h < WORLD.water + 0.9) sa = 1 - smooth(WORLD.water + 0.4, WORLD.water + 1.6, h) * 0.0 > 0 ? smooth(WORLD.water + 2.0, WORLD.water + 0.4, h) * 0.9 + (b === 'sand' ? 0.6 : 0) : 0;
+      sn = b === 'snow' ? smooth(0.0, 1, 1 - smooth(0.34, 0.6, slope)) * 0.95 : 0;
+      const sum = g + d + r + sa || 1; aW[i * 4] = g / sum * (1 - r * 0.0); aW[i * 4 + 1] = d / sum; aW[i * 4 + 2] = r / sum; aW[i * 4 + 3] = sa / sum; aS[i] = sn;
+      /* tint is subtle: blend toward white so textures carry the colour */
+      col[i * 3] = 0.55 + col[i * 3] * 0.45; col[i * 3 + 1] = 0.55 + col[i * 3 + 1] * 0.45; col[i * 3 + 2] = 0.55 + col[i * 3 + 2] * 0.45;
     }
-    geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.computeVertexNormals();
-    const m = new T.Mesh(geo, toon(0xffffff, { vc: true, flat: true, fresh: true })); m.receiveShadow = true; return m;
+    geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.setAttribute('aW', new T.BufferAttribute(aW, 4)); geo.setAttribute('aS', new T.BufferAttribute(aS, 1));
+    const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
+    const U = { tG: { value: tex('grass') }, tD: { value: tex('dirt') }, tR: { value: tex('rock') }, tS: { value: tex('sand') }, tN: { value: tex('snow') } };
+    mat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, U);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aW; attribute float aS; varying vec4 vW; varying float vS; varying vec3 vWP;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = aW; vS = aS; vWP = position;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tG,tD,tR,tS,tN; varying vec4 vW; varying float vS; varying vec3 vWP;\nvec4 lay(sampler2D t, vec2 p, float s){ vec4 a=texture2D(t,p/s); vec4 b=texture2D(t,p/(s*0.29)+0.37); return mix(a,b,0.38); }')
+        .replace('#include <map_fragment>', `vec2 wp = vWP.xz;
+          vec4 cg = lay(tG, wp, 7.0), cd = lay(tD, wp, 5.5), cr = lay(tR, wp, 9.0), cs = lay(tS, wp, 6.0), cn = lay(tN, wp, 8.0);
+          vec4 ground = cg*vW.x + cd*vW.y + cr*vW.z + cs*vW.w;
+          vec4 tex = mix(ground, cn, vS);
+          float hgt = tex.a;
+          diffuseColor.rgb *= tex.rgb * 1.0;
+          float rough = clamp(0.93*vW.x + 0.95*vW.y + 0.78*vW.z + 0.95*vW.w, 0.0, 1.0); rough = mix(rough, 0.6, vS);`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = rough;')
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          { vec2 dH = vec2(dFdx(hgt), dFdy(hgt)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 grad = sign(det) * (dH.x * r1 + dH.y * r2); normal = normalize(abs(det) * normal - 22.0 * grad); }`);
+    };
+    const m = new T.Mesh(geo, mat); m.receiveShadow = true; return m;
   }
   function makeWater() {
     const geo = new T.PlaneGeometry(WORLD.size * 1.6, WORLD.size * 1.6, 1, 1); geo.rotateX(-Math.PI / 2);
     const u = { uT: { value: 0 } };
-    const mat = new T.MeshToonMaterial({ color: 0x3aa0ff, gradientMap: rampTex, transparent: true, opacity: 0.82 });
+    const mat = new T.MeshStandardMaterial({ color: 0x1d5566, roughness: 0.06, metalness: 0.0, transparent: true, opacity: 0.86, envMapIntensity: 1.4 });
     mat.onBeforeCompile = (s) => {
       s.uniforms.uT = u.uT;
-      s.fragmentShader = 'uniform float uT;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n float w = sin(vViewPosition.x*0.9+uT*1.6)*sin(vViewPosition.z*0.8-uT*1.2); diffuseColor.rgb += step(0.82, w) * 0.28;');
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uT; varying vec3 vWp;')
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          { vec2 p = vWp.xz; float dx = 0.0, dz = 0.0;
+            dx += cos(p.x*0.35 + p.y*0.12 + uT*0.9)*0.35*0.12 + cos(p.x*1.1 - p.y*0.7 + uT*1.7)*0.9*0.04 + cos(p.x*2.7 + p.y*3.1 - uT*2.6)*2.9*0.012;
+            dz += cos(p.x*0.12 + p.y*0.31 - uT*0.7)*0.31*0.12 + cos(p.x*0.6 + p.y*1.3 - uT*1.4)*1.3*0.04 + cos(p.x*3.3 - p.y*2.4 + uT*2.1)*3.3*0.012;
+            vec3 nW = normalize(vec3(-dx, 1.0, -dz)); normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz); }`);
     };
     const m = new T.Mesh(geo, mat); m.position.y = WORLD.water; m.userData.u = u; return m;
   }
   function makeSky() {
-    const g = new T.SphereGeometry(900, 24, 16);
-    const u = { top: { value: new T.Color(0x2338ff) }, mid: { value: new T.Color(0x59c3ff) }, hor: { value: new T.Color(0xffe0b0) } };
-    const m = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: u, vertexShader: 'varying vec3 p; void main(){ p=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform vec3 top,mid,hor; varying vec3 p; void main(){ float h=clamp(p.y,0.,1.); vec3 c=mix(hor,mid,smoothstep(0.,0.28,h)); c=mix(c,top,smoothstep(0.25,0.9,h)); gl_FragColor=vec4(c,1.); }' });
+    const g = new T.SphereGeometry(900, 32, 20);
+    const u = { top: { value: new T.Color(0x2f5fb0) }, mid: { value: new T.Color(0x6fa0d6) }, hor: { value: new T.Color(0xf2c58f) }, sunDir: { value: new T.Vector3(0, 1, 0) }, sunCol: { value: new T.Color(0xffd3a0) }, night: { value: 0 } };
+    const m = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: u, vertexShader: 'varying vec3 p; void main(){ p=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: `uniform vec3 top,mid,hor,sunDir,sunCol; uniform float night; varying vec3 p;
+        float h21(vec2 q){ return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453); }
+        void main(){ vec3 d=normalize(p); float h=clamp(d.y,0.,1.);
+          vec3 c=mix(hor,mid,pow(h,0.45)); c=mix(c,top,smoothstep(0.2,0.95,h));
+          float sd=max(dot(d,normalize(sunDir)),0.);
+          c+=sunCol*(pow(sd,900.)*14.+pow(sd,18.)*0.45+pow(sd,4.)*0.14);
+          if(d.y<0.) c=mix(hor*0.8,hor*0.55,clamp(-d.y*4.,0.,1.));
+          vec2 sp=floor(d.xz/(abs(d.y)+0.2)*90.); float st=step(0.9965,h21(sp))*night*smoothstep(0.05,0.3,d.y); c+=vec3(st);
+          gl_FragColor=vec4(c,1.); }` });
     const s = new T.Mesh(g, m); s.userData.u = u; s.renderOrder = -10; return s;
   }
   function makeClouds(rnd) {
-    const g = new T.Group(), mat = new T.MeshToonMaterial({ color: 0xffffff, gradientMap: rampTex, emissive: 0x1a2038 });
+    const g = new T.Group(), mat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0x303a50, transparent: true, opacity: 0.92 });
     for (let i = 0; i < 22; i++) {
       const c = new T.Group(); const n = 3 + ((rnd() * 3) | 0);
       for (let j = 0; j < n; j++) { const b = new T.Mesh(new T.IcosahedronGeometry(7 + rnd() * 6, 1), mat); b.position.set((j - n / 2) * 9 + rnd() * 4, rnd() * 3, rnd() * 5); b.scale.y = 0.62; c.add(b); }
@@ -351,13 +401,13 @@
     const mk = (name, geo, mat, n) => { const im = new T.InstancedMesh(geo, mat, n); im.castShadow = true; im.receiveShadow = true; im.count = 0; im.userData.name = name; inst[name] = im; scene.add(im); return im; };
     const pine = (() => { const g1 = new T.ConeGeometry(2.0, 3.6, 7); g1.translate(0, 3.6, 0); const g2 = new T.ConeGeometry(1.5, 3.0, 7); g2.translate(0, 5.6, 0); const g3 = new T.ConeGeometry(1.0, 2.4, 7); g3.translate(0, 7.4, 0); const tr = new T.CylinderGeometry(0.28, 0.4, 2.2, 6); tr.translate(0, 1.1, 0); return [tr, g1, g2, g3]; })();
     const mkMerged = (geos, cols) => { const parts = geos.map((g, i) => { const cg = g.clone(); const n = cg.attributes.position.count, a = new Float32Array(n * 3), c = new T.Color(cols[i]); for (let k = 0; k < n; k++) { a[k * 3] = c.r; a[k * 3 + 1] = c.g; a[k * 3 + 2] = c.b; } cg.setAttribute('color', new T.BufferAttribute(a, 3)); return cg.index ? cg.toNonIndexed() : cg; }); let tot = 0; parts.forEach((p) => (tot += p.attributes.position.count)); const out = new T.BufferGeometry(), P = new Float32Array(tot * 3), Nn = new Float32Array(tot * 3), C = new Float32Array(tot * 3); let o = 0; for (const p of parts) { P.set(p.attributes.position.array, o * 3); Nn.set(p.attributes.normal.array, o * 3); C.set(p.attributes.color.array, o * 3); o += p.attributes.position.count; } out.setAttribute('position', new T.BufferAttribute(P, 3)); out.setAttribute('normal', new T.BufferAttribute(Nn, 3)); out.setAttribute('color', new T.BufferAttribute(C, 3)); return out; };
-    const vm = toon(0xffffff, { vc: true, flat: true, fresh: true });
-    const pineG = mkMerged(pine, [PAL.bark, 0x2f8a57, 0x37a064, 0x44b872]);
-    const roundG = mkMerged([new T.CylinderGeometry(0.35, 0.5, 2.6, 6).translate(0, 1.3, 0), new T.IcosahedronGeometry(2.6, 1).translate(0, 4.6, 0), new T.IcosahedronGeometry(1.7, 1).translate(1.4, 3.8, 0.6)], [PAL.bark, 0x5cc46a, 0x7ad86f]);
-    const autG = mkMerged([new T.CylinderGeometry(0.35, 0.5, 2.6, 6).translate(0, 1.3, 0), new T.IcosahedronGeometry(2.6, 1).translate(0, 4.6, 0), new T.IcosahedronGeometry(1.7, 1).translate(1.4, 3.8, 0.6)], [PAL.bark, 0xe58b2e, 0xf2b53c]);
-    const rockG = mkMerged([new T.DodecahedronGeometry(1.4, 0).translate(0, 0.6, 0)], [0x8d93a8]);
-    const bushG = mkMerged([new T.IcosahedronGeometry(0.9, 0).translate(0, 0.5, 0)], [0x4cae5d]);
-    const flowerG = mkMerged([new T.CylinderGeometry(0.03, 0.03, 0.5, 4).translate(0, 0.25, 0), new T.SphereGeometry(0.15, 6, 5).translate(0, 0.55, 0)], [0x2f8a57, 0xffffff]);
+    const vm = toon(0xffffff, { vc: true, fresh: true, rough: 0.92 });
+    const pineG = mkMerged(pine, [PAL.bark, 0x2c4a2e, 0x34573a, 0x3d6644]);
+    const roundG = mkMerged([new T.CylinderGeometry(0.35, 0.5, 2.6, 6).translate(0, 1.3, 0), new T.IcosahedronGeometry(2.6, 1).translate(0, 4.6, 0), new T.IcosahedronGeometry(1.7, 1).translate(1.4, 3.8, 0.6)], [PAL.bark, 0x4f7a3a, 0x628c46]);
+    const autG = mkMerged([new T.CylinderGeometry(0.35, 0.5, 2.6, 6).translate(0, 1.3, 0), new T.IcosahedronGeometry(2.6, 1).translate(0, 4.6, 0), new T.IcosahedronGeometry(1.7, 1).translate(1.4, 3.8, 0.6)], [PAL.bark, 0xb8661f, 0xc98a2a]);
+    const rockG = mkMerged([new T.DodecahedronGeometry(1.4, 0).translate(0, 0.6, 0)], [0x85817a]);
+    const bushG = mkMerged([new T.IcosahedronGeometry(0.9, 0).translate(0, 0.5, 0)], [0x4a6b36]);
+    const flowerG = mkMerged([new T.CylinderGeometry(0.03, 0.03, 0.5, 4).translate(0, 0.25, 0), new T.SphereGeometry(0.15, 6, 5).translate(0, 0.55, 0)], [0x4a6b36, 0xf0eadc]);
     const iPine = mk('pine', pineG, vm, 1800), iRound = mk('round', roundG, vm, 1200), iAut = mk('autumn', autG, vm, 900), iRock = mk('rock', rockG, vm, 500), iBush = mk('bush', bushG, vm, 600), iFlower = mk('flower', flowerG, vm, 2200);
     const keep = opts.keepClear || [];
     const dummy = new T.Object3D(), tint = new T.Color();
@@ -403,7 +453,7 @@
   }
 
   /* ---------- physics ---------- */
-  const PHYS = { gravity: 24, walk: 4.6, run: 8.2, swim: 2.6, jump: 9.2, accelGround: 42, accelAir: 11, friction: 9, coyote: 0.12, buffer: 0.12, radius: 0.4, maxSlope: 0.78, stamina: 100, drain: 24, regen: 16, camDist: 7.5, fov: 62, snapHz: 15, interpDelay: 0.12 };
+  const PHYS = { gravity: 9.81, walk: 1.5, run: 6.5, swim: 1.1, jump: 4.0, accelGround: 5.5, accelAir: 0.9, friction: 7, coyote: 0.1, buffer: 0.12, radius: 0.35, maxSlope: 0.37, stamina: 100, drain: 8, regen: 5, camDist: 4.2, fov: 58, snapHz: 15, interpDelay: 0.12, airDrag: 0.02, landStun: 6.5, waterDensity: 1000, bodyDensity: 985 };
   function makeBody(x, z, wd) { return { x, y: wd.height(x, z), z, vx: 0, vy: 0, vz: 0, grounded: true, swim: false, ry: 0, coyote: 0, buffer: 0, stamina: PHYS.stamina, run: false, speed: 0 }; }
   /* in: {mx,mz (world-space move vector, len<=1), jump (edge), sprint (held)} */
   function stepBody(b, inp, dt, wd, cols) {
@@ -417,8 +467,8 @@
     if (dl <= step) { b.vx = tx; b.vz = tz; } else { b.vx += (dx / dl) * step; b.vz += (dz / dl) * step; }
     if (!len && b.grounded) { const f = Math.max(0, 1 - P.friction * dt); b.vx *= f; b.vz *= f; }
     b.coyote = b.grounded ? P.coyote : b.coyote - dt; b.buffer = inp.jump ? P.buffer : b.buffer - dt;
-    if (b.buffer > 0 && (b.coyote > 0 || b.swim)) { b.vy = b.swim ? P.jump * 0.75 : P.jump; b.grounded = false; b.coyote = 0; b.buffer = 0; b.jumped = true; }
-    b.vy -= (b.swim ? P.gravity * 0.35 : P.gravity) * dt; if (b.swim) b.vy *= 1 - 2 * dt;
+    if (b.buffer > 0 && (b.coyote > 0 || b.swim)) { b.vy = b.swim ? P.jump * 0.6 : P.jump; b.grounded = false; b.coyote = 0; b.buffer = 0; b.jumped = true; }
+    b.vy -= P.gravity * dt * (b.swim ? 1 - P.waterDensity / P.bodyDensity : 1); if (b.swim) b.vy *= 1 - 3 * dt; else b.vy -= Math.sign(b.vy) * P.airDrag * b.vy * b.vy * dt;
     let nx = b.x + b.vx * dt, nz = b.z + b.vz * dt;
     const r = Math.hypot(nx, nz), lim = 292; if (r > lim) { nx *= lim / r; nz *= lim / r; }
     /* slope block */
@@ -429,7 +479,7 @@
     b.x = nx; b.z = nz; b.y += b.vy * dt;
     const gy = Math.max(wd.height(b.x, b.z), b.swim || inWater ? WORLD.water - 0.6 : -99);
     b.landed = false;
-    if (b.y <= gy) { if (!b.grounded && b.vy < -3) b.landed = Math.abs(b.vy); b.y = gy; b.vy = 0; b.grounded = true; } else if (b.y > gy + 0.06) b.grounded = false;
+    if (b.y <= gy) { if (!b.grounded && b.vy < -3) { b.landed = Math.abs(b.vy); if (b.landed > P.landStun) { b.vx *= 0.35; b.vz *= 0.35; } } b.y = gy; b.vy = 0; b.grounded = true; } else if (b.y > gy + 0.06) b.grounded = false;
     if (b.swim && b.y < WORLD.water - 0.35) { b.y = WORLD.water - 0.35; if (b.vy < 0) b.vy = 0; b.grounded = false; }
     const sp = Math.hypot(b.vx, b.vz); b.speed = sp / P.walk;
     if (sp > 0.4) { const ty = Math.atan2(b.vx, b.vz); let d = ty - b.ry; d = Math.atan2(Math.sin(d), Math.cos(d)); b.ry += d * Math.min(1, dt * 14); }

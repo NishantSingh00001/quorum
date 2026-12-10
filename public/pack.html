@@ -64,13 +64,13 @@
 
 <section class="psec blue" id="motion">
   <h2 class="big">How it moves.</h2>
-  <p class="lead">Fast to start, easy to stop, forgiving at the edges. These numbers are what the game will use.</p>
+  <p class="lead">Earth gravity, human speeds, buoyant water. Drag the sliders to try the Moon at 1.62.</p>
   <div class="phys">
     <table class="tbl" id="phys"></table>
     <div class="arc">
       <canvas id="cvArc" width="640" height="320" aria-label="Jump arc"></canvas>
-      <label>Jump speed <input type="range" id="rJump" min="6" max="13" step="0.1" value="9.2"><output id="oJump"></output></label>
-      <label>Gravity <input type="range" id="rGrav" min="14" max="36" step="1" value="24"><output id="oGrav"></output></label>
+      <label>Jump speed <input type="range" id="rJump" min="2" max="8" step="0.1" value="4"><output id="oJump"></output></label>
+      <label>Gravity <input type="range" id="rGrav" min="1.6" max="15" step="0.01" value="9.81"><output id="oGrav"></output></label>
       <p id="arcOut" class="mono"></p>
     </div>
   </div>

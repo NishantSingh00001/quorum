@@ -2,9 +2,9 @@
 (function () {
   const K = window.QKit, T = K.T;
   const MOODS = {
-    golden: { top: 0x2338ff, mid: 0x59c3ff, hor: 0xffd9a0, fog: 0xf6d6a8, sun: 0xffe2b0, sunI: 1.7, hemiS: 0xbfd8ff, hemiG: 0x6a5a3a, hemiI: 0.55, exp: 1.0, night: 0, sunPos: [-120, 90, -80] },
-    dusk: { top: 0x1a1a5e, mid: 0x6a4aa8, hor: 0xff8a5a, fog: 0xc07a78, sun: 0xff9a6a, sunI: 1.2, hemiS: 0x8a7ac8, hemiG: 0x3a2a3a, hemiI: 0.5, exp: 0.95, night: 0.6, sunPos: [-160, 30, -60] },
-    night: { top: 0x04061a, mid: 0x0d1440, hor: 0x2a3a78, fog: 0x1a2250, sun: 0x8aa8ff, sunI: 0.5, hemiS: 0x3a4a9a, hemiG: 0x10142a, hemiI: 0.5, exp: 0.9, night: 1, sunPos: [90, 120, 60] },
+    golden: { top: 0x2c5aa8, mid: 0x6d9fd4, hor: 0xf3c892, fog: 0xd8c4a8, sun: 0xffd2a0, sunI: 3.4, hemiS: 0x9db8dc, hemiG: 0x5a4a38, hemiI: 0.28, exp: 0.8, night: 0, sunPos: [-120, 70, -80], env: 0.9 },
+    dusk: { top: 0x15204a, mid: 0x4a4c86, hor: 0xe8805a, fog: 0x9a7482, sun: 0xff9466, sunI: 1.8, hemiS: 0x6c6aa6, hemiG: 0x3a2a3a, hemiI: 0.22, exp: 0.85, night: 0.3, sunPos: [-160, 22, -60], env: 0.7 },
+    night: { top: 0x01030a, mid: 0x060c20, hor: 0x16203e, fog: 0x0a1226, sun: 0x9fb4ff, sunI: 0.45, hemiS: 0x2a3a7a, hemiG: 0x0a0e1e, hemiI: 0.14, exp: 1.0, night: 1, sunPos: [90, 120, 60], env: 0.35 },
   };
   function buildWorld(scene, seed, opts = {}) {
     const wd = K.makeWorldData(seed), R = K.rngOf(seed ^ 0xabc), W = {};
@@ -34,10 +34,18 @@
     const sh = W.sun.shadow.camera; sh.left = sh.bottom = -60; sh.right = sh.top = 60; sh.near = 1; sh.far = 400; W.sun.shadow.bias = -0.0006; W.sun.shadow.normalBias = 0.5;
     scene.add(W.sun, W.sun.target); W.hemi = new T.HemisphereLight(0xffffff, 0x444444, 1); scene.add(W.hemi);
     scene.fog = new T.Fog(0xffffff, 120, 520);
+    const envScene = new T.Scene(); let pm = null, envRT = null;
     W.setMood = (name) => {
-      const m = (W.mood = MOODS[name] || MOODS.golden); const u = W.sky.userData.u; u.top.value.set(m.top); u.mid.value.set(m.mid); u.hor.value.set(m.hor);
+      const m = (W.mood = MOODS[name] || MOODS.golden); const u = W.sky.userData.u; u.top.value.set(m.top); u.mid.value.set(m.mid); u.hor.value.set(m.hor); u.sunCol.value.set(m.sun); u.night.value = m.night;
       scene.fog.color.set(m.fog); W.sun.color.set(m.sun); W.sun.intensity = m.sunI; W.hemi.color.set(m.hemiS); W.hemi.groundColor.set(m.hemiG); W.hemi.intensity = m.hemiI;
-      W.sunDir = new T.Vector3(...m.sunPos).normalize(); W.moodName = name;
+      W.sunDir = new T.Vector3(...m.sunPos).normalize(); W.moodName = name; u.sunDir.value.copy(W.sunDir);
+      if (opts.renderer) {
+        pm = pm || new T.PMREMGenerator(opts.renderer); if (!envScene.children.length) envScene.add(W.sky.clone());
+        if (envRT) envRT.dispose(); W.sky.visible = true; const sp = W.sky.position.clone(); envRT = pm.fromScene(envScene, 0, 1, 2000); W.sky.position.copy(sp);
+        scene.environment = envRT.texture;
+        scene.traverse((o) => { if (o.material && o.material.isMeshStandardMaterial && o.material.envMapIntensity !== undefined && !o.material.userData.keepEnv) o.material.envMapIntensity = m.env; });
+      }
+      if (opts.renderer && opts.exposure !== false) opts.renderer.toneMappingExposure = m.exp;
     };
     W.setMood(opts.mood || 'golden');
     W.follow = (x, y, z) => { W.sun.target.position.set(x, y, z); W.sun.position.copy(W.sun.target.position).addScaledVector(W.sunDir, 160); W.sky.position.set(x, 0, z); };

@@ -22,7 +22,7 @@
 
   /* ---------- hero world ---------- */
   const sw = stage($('cvWorld'), { fov: 58, exposure: 0.72 });
-  const world = K.buildWorld(sw.scene, K.hashStr('LOWLAND'), { shadow: 2048 });
+  const world = K.buildWorld(sw.scene, K.hashStr('LOWLAND'), { shadow: 2048, renderer: sw.r });
   const hv = { yaw: 0.6, pitch: 0.42, idle: 0 }; drag($('cvWorld'), hv);
   const fx = K.makeFx(sw.scene);
   function setMood(m) { world.setMood(m); sw.r.setClearColor(world.mood.fog); document.querySelectorAll('#mood button').forEach((b) => { b.className = 'btn sm' + (b.dataset.m === m ? '' : ' alt'); }); }
@@ -120,7 +120,7 @@
 
   /* ---------- physics table + arc ---------- */
   const P = K.PHYS;
-  [['Walk speed', P.walk + ' m/s'], ['Run speed', P.run + ' m/s'], ['Swim speed', P.swim + ' m/s'], ['Stamina', 'Run for ' + (P.stamina / P.drain).toFixed(1) + ' s, refill in ' + (P.stamina / P.regen).toFixed(1) + ' s'], ['Ground acceleration', P.accelGround + ' m/s2'], ['Air control', P.accelAir + ' m/s2'], ['Gravity', P.gravity + ' m/s2'], ['Jump', P.jump + ' m/s'], ['Coyote time', P.coyote * 1000 + ' ms'], ['Jump buffer', P.buffer * 1000 + ' ms'], ['Steepest climb', Math.round(Math.atan(P.maxSlope * 1.9) * 57.3) + ' degrees'], ['Water', 'Wade to the knee, swim below, jump from the surface'], ['Camera', 'Orbit at ' + P.camDist + ' m, field of view ' + P.fov], ['Network', P.snapHz + ' updates per second, ' + P.interpDelay * 1000 + ' ms smoothing']]
+  [['Gravity', P.gravity + ' m/s2 (Earth)'], ['Walk speed', P.walk + ' m/s (human 1.4)'], ['Sprint speed', P.run + ' m/s (fit adult 6 to 8)'], ['Swim speed', P.swim + ' m/s (human 0.8 to 1.5)'], ['Jump', P.jump + ' m/s, ' + (P.jump * P.jump / (2 * P.gravity)).toFixed(2) + ' m high'], ['Ground acceleration', P.accelGround + ' m/s2, top speed in about 1.2 s'], ['Air control', P.accelAir + ' m/s2, you cannot steer much mid air'], ['Stamina', 'Sprint ' + (P.stamina / P.drain).toFixed(1) + ' s, refill in ' + (P.stamina / P.regen).toFixed(0) + ' s'], ['Air drag', 'Quadratic, coefficient ' + P.airDrag], ['Buoyancy', 'Body density ' + P.bodyDensity + ' against water ' + P.waterDensity + ' kg/m3, so you float'], ['Hard landing', 'Above ' + P.landStun + ' m/s you stagger and lose speed'], ['Steepest climb', Math.round(Math.atan(P.maxSlope * 1.9) * 57.3) + ' degrees'], ['Coyote time', P.coyote * 1000 + ' ms'], ['Jump buffer', P.buffer * 1000 + ' ms'], ['Camera', 'Orbit at ' + P.camDist + ' m, field of view ' + P.fov], ['Network', P.snapHz + ' updates per second, ' + P.interpDelay * 1000 + ' ms smoothing']]
     .forEach(([a, b]) => { const tr = el('tr'); tr.append(el('td', '', a), el('td', '', b)); $('phys').append(tr); });
   const cva = $('cvArc'), gx = cva.getContext('2d');
   function arc() {
@@ -129,7 +129,7 @@
     $('arcOut').textContent = 'Height ' + hgt.toFixed(2) + ' m   Air time ' + tt.toFixed(2) + ' s   Running jump ' + dx.toFixed(1) + ' m';
     gx.clearRect(0, 0, 640, 320); gx.fillStyle = '#0a0c14'; gx.fillRect(0, 0, 640, 320); gx.strokeStyle = '#171c2e'; gx.lineWidth = 1;
     for (let x = 0; x < 640; x += 40) { gx.beginPath(); gx.moveTo(x, 0); gx.lineTo(x, 320); gx.stroke(); }
-    const sc = 28, y0 = 280; gx.strokeStyle = '#2338ff'; gx.lineWidth = 3; gx.beginPath(); gx.moveTo(0, y0); gx.lineTo(640, y0); gx.stroke();
+    const sc = 60, y0 = 280; gx.strokeStyle = '#2338ff'; gx.lineWidth = 3; gx.beginPath(); gx.moveTo(0, y0); gx.lineTo(640, y0); gx.stroke();
     gx.strokeStyle = '#d4ff3a'; gx.lineWidth = 4; gx.beginPath(); for (let i = 0; i <= 60; i++) { const t = (i / 60) * tt, x = 60 + t * P.run * sc, y = y0 - (v * t - 0.5 * g * t * t) * sc; i ? gx.lineTo(x, y) : gx.moveTo(x, y); } gx.stroke();
     gx.fillStyle = '#fff'; gx.fillRect(60 + tt * P.run * sc / 2 - 2, y0 - hgt * sc - 2, 4, 4);
     gx.fillStyle = '#59c3ff'; gx.fillRect(50, y0 - 1.8 * sc, 8, 1.8 * sc); gx.font = '12px "JetBrains Mono",monospace'; gx.fillStyle = '#9aa0b8'; gx.fillText('avatar 1.8 m', 64, y0 - 1.8 * sc + 10);
