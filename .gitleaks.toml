@@ -1,0 +1,11 @@
+title = "Quorum gitleaks config"
+
+[extend]
+useDefault = true
+
+# Supabase publishable keys (sb_publishable_...) are designed to ship in browser code.
+# Access is enforced by row-level security, not by hiding this key. Only this key shape is allowed.
+[[allowlists]]
+description = "Supabase publishable key in public/config.js"
+paths = ['''public/config\.js''']
+regexes = ['''sb_publishable_[A-Za-z0-9_\-]+''']
