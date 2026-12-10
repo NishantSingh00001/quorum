@@ -313,7 +313,7 @@
     return Promise.all(names.map((n) => new Promise((res) => new T.GLTFLoader().load('/models/' + n + '.glb', (g) => {
       g.scene.updateMatrixWorld(true); let found = null; g.scene.traverse((o) => { if (o.isMesh && !found) found = o; });
       if (found) { const geo = found.geometry.clone(); geo.applyMatrix4(found.matrixWorld); geo.deleteAttribute('uv'); assets[n] = geo; } res();
-    }, undefined, () => res())))));
+    }, undefined, () => res()))));
   }
   const texLoader = new T.TextureLoader(), texCache = {};
   function tex(n) {
