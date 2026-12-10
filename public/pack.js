@@ -31,6 +31,7 @@
   const focus = new T.Vector3(0, 4, 0), wp = { x: 0, z: 0 }, fly = { on: false, a: 0.6 }, S = world.stream; let ro = 0;
   const readout = $('readout'), km = (v) => (Math.abs(v) < 1000 ? Math.round(v) + ' m' : (Math.abs(v) / 1000).toFixed(Math.abs(v) < 1e5 ? 1 : 0) + ' km');
   const go = (dist) => { fly.a = (K.hashStr('go' + dist) % 628) / 100; wp.x = Math.cos(fly.a) * dist; wp.z = Math.sin(fly.a) * dist; S.prime(wp.x, wp.z); };
+  window.QW = { world, wp, go };
   document.querySelectorAll('#tele button').forEach((b) => (b.onclick = () => { if (b.dataset.d === 'fly') { fly.on = !fly.on; b.textContent = fly.on ? 'Stop flying' : 'Fly over it'; } else go(+b.dataset.d); }));
   sw.fn = (t, dt) => {
     hv.idle += dt; if (hv.idle > 2) hv.yaw += dt * 0.07;
