@@ -1,6 +1,6 @@
 /* Realistic human: rigged scanned-texture model with procedural locomotion. Needs THREE, GLTFLoader, SkeletonUtils. */
 (function () {
-  const T = THREE, M = 'mixamorig:';
+  const T = THREE;
   const BONES = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'LeftShoulder', 'RightShoulder'];
   let proto = null, loading = null;
   const e = new T.Euler(), q = new T.Quaternion();
@@ -15,7 +15,7 @@
 
   function make() {
     const root = T.SkeletonUtils.clone(proto), b = {}, rest = {};
-    root.traverse(o => { if (o.isBone && o.name.startsWith(M)) { const n = o.name.slice(M.length); b[n] = o; rest[n] = o.quaternion.clone(); } });
+    root.traverse(o => { if (o.isBone && /^mixamorig/.test(o.name)) { const n = o.name.replace(/^mixamorig:?/, ''); b[n] = o; rest[n] = o.quaternion.clone(); } });
     const pivot = new T.Group(); pivot.add(root);
     const hips0 = b.Hips.position.clone();
     const A = { t: 0, state: 'idle', speed: 0, air: 0, wave: 0 };
