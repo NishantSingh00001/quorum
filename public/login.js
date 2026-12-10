@@ -15,7 +15,7 @@
   }
   $('mIn').onclick = () => mode(false); $('mUp').onclick = () => mode(true);
   mode(up);
-  window.sb.auth.getSession().then(({ data }) => { const u = data.session && data.session.user; if (u && !u.is_anonymous) location.replace(next); else if (u) { guestUser = true; msg('You are a guest. Create an account to keep your rooms, or sign in to an existing one.', true); } });
+  window.sb.auth.getSession().then(async ({ data }) => { let u = data.session && data.session.user; if (u) { const chk = await window.sb.auth.getUser(); if (chk.error || !chk.data.user) { await window.sb.auth.signOut({ scope: 'local' }); u = null; } else u = chk.data.user; } if (u && !u.is_anonymous) location.replace(next); else if (u) { guestUser = true; msg('You are a guest. Create an account to keep your rooms, or sign in to an existing one.', true); } });
 
   $('form').addEventListener('submit', async (e) => {
     e.preventDefault();

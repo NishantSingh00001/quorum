@@ -6,7 +6,11 @@
   });
   window.requireUser = async () => {
     const { data } = await window.sb.auth.getSession();
-    if (data.session) return data.session.user;
+    if (data.session) {
+      const chk = await window.sb.auth.getUser();
+      if (!chk.error && chk.data.user) return chk.data.user;
+      await window.sb.auth.signOut({ scope: 'local' });
+    }
     location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search));
     return new Promise(() => {});
   };
