@@ -311,8 +311,9 @@
   function loadAssets() {
     const names = ['pine_a', 'pine_b', 'oak_a', 'oak_b', 'oak_aut_a', 'oak_aut_b', 'rock_a', 'rock_b', 'bush_a'];
     return Promise.all(names.map((n) => new Promise((res) => new T.GLTFLoader().load('/models/' + n + '.glb', (g) => {
-      g.scene.updateMatrixWorld(true); let found = null; g.scene.traverse((o) => { if (o.isMesh && !found) found = o; });
-      if (found) { const geo = found.geometry.clone(); geo.applyMatrix4(found.matrixWorld); geo.deleteAttribute('uv'); assets[n] = geo; } res();
+      g.scene.updateMatrixWorld(true); const parts = [];
+      g.scene.traverse((o) => { if (o.isMesh) { const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); const vc = !!geo.attributes.color; if (!vc) { geo.deleteAttribute('color'); } parts.push({ geo, mat: vc ? null : o.material }); } });
+      if (parts.length) assets[n] = parts; res();
     }, undefined, () => res()))));
   }
   const texLoader = new T.TextureLoader(), texCache = {};
@@ -410,17 +411,24 @@
     const pine = (() => { const g1 = new T.ConeGeometry(2.0, 3.6, 7); g1.translate(0, 3.6, 0); const g2 = new T.ConeGeometry(1.5, 3.0, 7); g2.translate(0, 5.6, 0); const g3 = new T.ConeGeometry(1.0, 2.4, 7); g3.translate(0, 7.4, 0); const tr = new T.CylinderGeometry(0.28, 0.4, 2.2, 6); tr.translate(0, 1.1, 0); return [tr, g1, g2, g3]; })();
     const mkMerged = (geos, cols) => { const parts = geos.map((g, i) => { const cg = g.clone(); const n = cg.attributes.position.count, a = new Float32Array(n * 3), c = new T.Color(cols[i]); for (let k = 0; k < n; k++) { a[k * 3] = c.r; a[k * 3 + 1] = c.g; a[k * 3 + 2] = c.b; } cg.setAttribute('color', new T.BufferAttribute(a, 3)); return cg.index ? cg.toNonIndexed() : cg; }); let tot = 0; parts.forEach((p) => (tot += p.attributes.position.count)); const out = new T.BufferGeometry(), P = new Float32Array(tot * 3), Nn = new Float32Array(tot * 3), C = new Float32Array(tot * 3); let o = 0; for (const p of parts) { P.set(p.attributes.position.array, o * 3); Nn.set(p.attributes.normal.array, o * 3); C.set(p.attributes.color.array, o * 3); o += p.attributes.position.count; } out.setAttribute('position', new T.BufferAttribute(P, 3)); out.setAttribute('normal', new T.BufferAttribute(Nn, 3)); out.setAttribute('color', new T.BufferAttribute(C, 3)); return out; };
     const vm = toon(0xffffff, { vc: true, fresh: true, rough: 0.92 });
-    const pineG = assets.pine_a || mkMerged(pine, [PAL.bark, 0x2c4a2e, 0x34573a, 0x3d6644]);
-    const roundG = assets.oak_a || mkMerged([new T.CylinderGeometry(0.35, 0.5, 2.6, 6).translate(0, 1.3, 0), new T.IcosahedronGeometry(2.6, 1).translate(0, 4.6, 0), new T.IcosahedronGeometry(1.7, 1).translate(1.4, 3.8, 0.6)], [PAL.bark, 0x4f7a3a, 0x628c46]);
-    const autG = assets.oak_aut_a || mkMerged([new T.CylinderGeometry(0.35, 0.5, 2.6, 6).translate(0, 1.3, 0), new T.IcosahedronGeometry(2.6, 1).translate(0, 4.6, 0), new T.IcosahedronGeometry(1.7, 1).translate(1.4, 3.8, 0.6)], [PAL.bark, 0xb8661f, 0xc98a2a]);
-    const rockG = assets.rock_a || mkMerged([new T.DodecahedronGeometry(1.4, 0).translate(0, 0.6, 0)], [0x85817a]);
-    const bushG = assets.bush_a || mkMerged([new T.IcosahedronGeometry(0.9, 0).translate(0, 0.5, 0)], [0x4a6b36]);
+    const pineG = mkMerged(pine, [PAL.bark, 0x2c4a2e, 0x34573a, 0x3d6644]);
+    const roundG = mkMerged([new T.CylinderGeometry(0.35, 0.5, 2.6, 6).translate(0, 1.3, 0), new T.IcosahedronGeometry(2.6, 1).translate(0, 4.6, 0), new T.IcosahedronGeometry(1.7, 1).translate(1.4, 3.8, 0.6)], [PAL.bark, 0x4f7a3a, 0x628c46]);
+    const autG = mkMerged([new T.CylinderGeometry(0.35, 0.5, 2.6, 6).translate(0, 1.3, 0), new T.IcosahedronGeometry(2.6, 1).translate(0, 4.6, 0), new T.IcosahedronGeometry(1.7, 1).translate(1.4, 3.8, 0.6)], [PAL.bark, 0xb8661f, 0xc98a2a]);
+    const rockG = mkMerged([new T.DodecahedronGeometry(1.4, 0).translate(0, 0.6, 0)], [0x85817a]);
+    const bushG = mkMerged([new T.IcosahedronGeometry(0.9, 0).translate(0, 0.5, 0)], [0x4a6b36]);
     const flowerG = mkMerged([new T.CylinderGeometry(0.03, 0.03, 0.5, 4).translate(0, 0.25, 0), new T.SphereGeometry(0.15, 6, 5).translate(0, 0.55, 0)], [0x4a6b36, 0xf0eadc]);
-    const real = !!assets.pine_a, iPine = mk('pine', pineG, vm, real ? 900 : 1800), iRound = mk('round', roundG, vm, real ? 250 : 1200), iAut = mk('autumn', autG, vm, real ? 350 : 900), iRock = mk('rock', rockG, vm, real ? 150 : 500), iBush = mk('bush', bushG, vm, 600), iFlower = mk('flower', flowerG, vm, 2200);
-    const iPine2 = real ? mk('pine2', assets.pine_b, vm, 900) : iPine, iRound2 = real ? mk('round2', assets.oak_b, vm, 250) : iRound, iAut2 = real ? mk('autumn2', assets.oak_aut_b, vm, 350) : iAut, iRock2 = real ? mk('rock2', assets.rock_b, vm, 150) : iRock;
+    const real = !!assets.pine_a;
+    const mkA = (name, key, geo, cap) => {
+      const ps = assets[key];
+      if (!ps) return mk(name, geo, vm, cap);
+      const parts = ps.map((p, i) => mk(name + '_' + i, p.geo, p.mat || vm, cap)); return { parts, count: 0, instanceMatrix: { count: cap } };
+    };
+    const iPine = mkA('pine', 'pine_a', pineG, real ? 700 : 1800), iRound = mkA('round', 'oak_a', roundG, real ? 220 : 1200), iAut = mkA('autumn', 'oak_aut_a', autG, real ? 300 : 900), iRock = mkA('rock', 'rock_a', rockG, real ? 150 : 500), iBush = mkA('bush', 'bush_a', bushG, 700), iFlower = mk('flower', flowerG, vm, 2200);
+    const iPine2 = real ? mkA('pine2', 'pine_b', pineG, 700) : iPine, iRound2 = real ? mkA('round2', 'oak_b', roundG, 220) : iRound, iAut2 = real ? mkA('autumn2', 'oak_aut_b', autG, 300) : iAut, iRock2 = real ? mkA('rock2', 'rock_b', rockG, 150) : iRock;
+    const keepClear0 = 0;
     const keep = opts.keepClear || [];
     const dummy = new T.Object3D(), tint = new T.Color();
-    const place = (im, x, y, z, s, ry, col) => { if (im.count >= im.instanceMatrix.count) return; dummy.position.set(x, y, z); dummy.rotation.set(0, ry, 0); dummy.scale.setScalar(s); dummy.updateMatrix(); im.setMatrixAt(im.count, dummy.matrix); if (col != null) { tint.set(col); im.setColorAt(im.count, tint); } im.count++; };
+    const place = (im, x, y, z, s, ry, col) => { if (im.count >= im.instanceMatrix.count) return; dummy.position.set(x, y, z); dummy.rotation.set(0, ry, 0); dummy.scale.setScalar(s); dummy.updateMatrix(); const ps = im.parts || [im]; if (col != null) tint.set(col); for (const p of ps) { p.setMatrixAt(im.count, dummy.matrix); if (col != null) p.setColorAt(im.count, tint); p.count = im.count + 1; } im.count++; };
     for (let i = 0; i < 26000; i++) {
       const x = (R() - 0.5) * 560, z = (R() - 0.5) * 560, r = Math.hypot(x, z); if (r > 285) continue;
       if (keep.some((k) => Math.hypot(x - k.x, z - k.z) < k.r)) continue;
