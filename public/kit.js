@@ -577,7 +577,7 @@
   KK.makeCampfire = () => {
     const g = wrap('campfire'); if (!g) return old.makeCampfire();
     const flames = new T.Group(); const mats = [];
-    for (let i = 0; i < 3; i++) { const m = flameMat(i * 4.7); mats.push(m); const p = new T.Mesh(new T.PlaneGeometry(1.7, 2.7), m); p.position.y = 1.35; p.rotation.y = (i * Math.PI) / 3; p.renderOrder = 3; flames.add(p); }
+    for (let i = 0; i < 3; i++) { const m = flameMat(i * 4.7); mats.push(m); const p = new T.Mesh(new T.PlaneGeometry(2.2, 3.5), m); p.position.y = 1.75; p.rotation.y = (i * Math.PI) / 3; p.renderOrder = 3; flames.add(p); }
     const EM = 36, ep = new Float32Array(EM * 3), es = [];
     for (let i = 0; i < EM; i++) es.push({ a: Math.random() * 6.28, r: Math.random() * 0.8, u: Math.random(), sp: 0.5 + Math.random() * 0.9 });
     const eg = new T.BufferGeometry(); eg.setAttribute('position', new T.BufferAttribute(ep, 3));
