@@ -12,7 +12,7 @@
 <script src="/config.js" defer></script>
 <script src="/landing.js" defer></script>
 </head>
-<body>
+<body class="land">
 <header class="bar">
   <a class="wordmark" href="/"><i></i>Quorum</a>
   <nav>
@@ -24,10 +24,11 @@
 <main>
   <section class="hero">
     <canvas class="stage" id="stage" aria-hidden="true"></canvas>
-    <h1>One room for the whole team.</h1>
+    <h1 class="split">One room for the whole team.</h1>
     <p class="lead">Quorum is a shared workspace that updates for everyone at once. Sketch on a canvas, edit code together, put a decision to a vote, and take a break between them.</p>
     <p class="row"><a class="btn" href="/login?mode=up">Start a room</a><a class="btn alt" href="#rooms">See what is inside</a></p>
   </section>
+  <div class="strip" aria-hidden="true"><div class="track"><span>Canvas</span><span>Code</span><span>Decide</span><span>Break room</span><span>Canvas</span><span>Code</span><span>Decide</span><span>Break room</span><span>Canvas</span><span>Code</span><span>Decide</span><span>Break room</span><span>Canvas</span><span>Code</span><span>Decide</span><span>Break room</span></div></div>
   <section class="spec" id="rooms">
     <h2 class="big">Four tabs in every room</h2>
     <dl>
