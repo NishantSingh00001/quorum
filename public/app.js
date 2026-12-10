@@ -4,7 +4,7 @@
   const prof = await window.myProfile(user);
   $('hello').textContent = 'Hello, ' + prof.name;
   const msg = (t) => { $('msg').textContent = t || ''; };
-  const al = document.getElementById('authlink'); if (al) { al.textContent = 'Account'; al.href = '/app'; }
+  const al = document.getElementById('authlink'); if (al) { if (user.is_anonymous) { al.textContent = 'Save your account'; al.href = '/login?mode=up'; } else { al.textContent = 'Account'; al.href = '/app'; } }
 
   async function load() {
     const { data, error } = await window.sb.from('rooms').select('id,code,name,created_at').order('created_at', { ascending: false });

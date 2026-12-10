@@ -2,7 +2,7 @@
   const $ = (id) => document.getElementById(id);
   const q = new URLSearchParams(location.search);
   const next = (() => { const n = q.get('next') || '/app'; return n.startsWith('/') && !n.startsWith('//') ? n : '/app'; })();
-  let up = q.get('mode') === 'up';
+  let up = q.get('mode') === 'up', guestUser = false;
   const msg = (t, ok) => { $('msg').textContent = t || ''; $('msg').className = ok ? 'ok' : 'err'; };
   function mode(u) {
     up = u;
@@ -15,7 +15,7 @@
   }
   $('mIn').onclick = () => mode(false); $('mUp').onclick = () => mode(true);
   mode(up);
-  window.sb.auth.getSession().then(({ data }) => { if (data.session) location.replace(next); });
+  window.sb.auth.getSession().then(({ data }) => { const u = data.session && data.session.user; if (u && !u.is_anonymous) location.replace(next); else if (u) { guestUser = true; msg('You are a guest. Create an account to keep your rooms, or sign in to an existing one.', true); } });
 
   $('form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -25,9 +25,17 @@
     try {
       if (up) {
         const name = $('name').value.trim().slice(0, 40);
-        const { data, error } = await window.sb.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: location.origin + '/app' } });
-        if (error) throw error;
-        if (!data.session) return msg('Check your inbox to confirm your email, then sign in.', true);
+        if (guestUser) {
+          const { error } = await window.sb.auth.updateUser({ email, password, data: { name } });
+          if (error) throw error;
+          if (name) await window.sb.from('profiles').update({ name }).eq('id', (await window.sb.auth.getUser()).data.user.id);
+          const { data: s } = await window.sb.auth.getSession();
+          if (!s.session || s.session.user.is_anonymous) return msg('Check your inbox to confirm your email, then sign in.', true);
+        } else {
+          const { data, error } = await window.sb.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: location.origin + '/app' } });
+          if (error) throw error;
+          if (!data.session) return msg('Check your inbox to confirm your email, then sign in.', true);
+        }
       } else {
         const { error } = await window.sb.auth.signInWithPassword({ email, password });
         if (error) throw error;
@@ -39,6 +47,7 @@
 
   async function guest() {
     msg('');
+    if (guestUser) return location.replace(next);
     const { error } = await window.sb.auth.signInAnonymously({ options: { data: { name: 'Guest' } } });
     if (error) return msg(error.message.includes('disabled') ? 'Guest access is switched off for this project. Create an account instead.' : error.message);
     location.replace(next);
