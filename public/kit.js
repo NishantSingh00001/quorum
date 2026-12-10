@@ -361,7 +361,7 @@
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = rough;')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
           { vec2 dH = vec2(dFdx(hgt), dFdy(hgt)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 grad = sign(det) * (dH.x * r1 + dH.y * r2); normal = normalize(abs(det) * normal - 1.2 * grad); }
-          { vec3 n1 = texture2D(tNm, wp / 3.2).xyz * 2.0 - 1.0, n2 = texture2D(tNm, wp / 0.8 + 0.5).xyz * 2.0 - 1.0; vec3 pert = vec3(n1.x + n2.x * 0.6, 0.0, -(n1.y + n2.y * 0.6)) * 0.55 * (1.0 - vS * 0.7); normal = normalize(normal + (viewMatrix * vec4(pert, 0.0)).xyz); }`);
+          { vec3 n1 = texture2D(tNm, wp / 3.2).xyz * 2.0 - 1.0, n2 = texture2D(tNm, wp / 0.8 + 0.5).xyz * 2.0 - 1.0; vec3 pert = vec3(n1.x + n2.x * 0.6, 0.0, -(n1.y + n2.y * 0.6)) * 0.55 * (1.0 - vS * 0.7) * (1.0 - vW.w * 0.75 - vW.z * 0.3); normal = normalize(normal + (viewMatrix * vec4(pert, 0.0)).xyz); }`);
     };
     const m = new T.Mesh(geo, mat); m.receiveShadow = true; return m;
   }
