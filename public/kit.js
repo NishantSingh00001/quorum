@@ -307,6 +307,14 @@
     return { seed, N, R, height, biome, lakeC, peakC };
   }
   const BIOME_COL = { meadow: [0xb8c88a, 0xa9bd7a], forest: [0x8fae82, 0x83a276], autumn: [0xd9a05a, 0xc88442], sand: [0xf0dfb8, 0xe6d2a4], rock: [0xa9a49c, 0x9a958d], snow: [0xffffff, 0xf2f6fb] };
+  const assets = {};
+  function loadAssets() {
+    const names = ['pine_a', 'pine_b', 'oak_a', 'oak_b', 'oak_aut_a', 'oak_aut_b', 'rock_a', 'rock_b', 'bush_a'];
+    return Promise.all(names.map((n) => new Promise((res) => new T.GLTFLoader().load('/models/' + n + '.glb', (g) => {
+      g.scene.updateMatrixWorld(true); let found = null; g.scene.traverse((o) => { if (o.isMesh && !found) found = o; });
+      if (found) { const geo = found.geometry.clone(); geo.applyMatrix4(found.matrixWorld); geo.deleteAttribute('uv'); assets[n] = geo; } res();
+    }, undefined, () => res())))));
+  }
   const texLoader = new T.TextureLoader(), texCache = {};
   function tex(n) {
     if (texCache[n]) return texCache[n];
@@ -350,7 +358,7 @@
           float rough = clamp(0.93*vW.x + 0.95*vW.y + 0.78*vW.z + 0.95*vW.w, 0.0, 1.0); rough = mix(rough, 0.6, vS);`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = rough;')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-          { vec2 dH = vec2(dFdx(hgt), dFdy(hgt)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 grad = sign(det) * (dH.x * r1 + dH.y * r2); normal = normalize(abs(det) * normal - 22.0 * grad); }`);
+          { vec2 dH = vec2(dFdx(hgt), dFdy(hgt)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 grad = sign(det) * (dH.x * r1 + dH.y * r2); normal = normalize(abs(det) * normal - 6.0 * grad); }`);
     };
     const m = new T.Mesh(geo, mat); m.receiveShadow = true; return m;
   }
@@ -402,13 +410,14 @@
     const pine = (() => { const g1 = new T.ConeGeometry(2.0, 3.6, 7); g1.translate(0, 3.6, 0); const g2 = new T.ConeGeometry(1.5, 3.0, 7); g2.translate(0, 5.6, 0); const g3 = new T.ConeGeometry(1.0, 2.4, 7); g3.translate(0, 7.4, 0); const tr = new T.CylinderGeometry(0.28, 0.4, 2.2, 6); tr.translate(0, 1.1, 0); return [tr, g1, g2, g3]; })();
     const mkMerged = (geos, cols) => { const parts = geos.map((g, i) => { const cg = g.clone(); const n = cg.attributes.position.count, a = new Float32Array(n * 3), c = new T.Color(cols[i]); for (let k = 0; k < n; k++) { a[k * 3] = c.r; a[k * 3 + 1] = c.g; a[k * 3 + 2] = c.b; } cg.setAttribute('color', new T.BufferAttribute(a, 3)); return cg.index ? cg.toNonIndexed() : cg; }); let tot = 0; parts.forEach((p) => (tot += p.attributes.position.count)); const out = new T.BufferGeometry(), P = new Float32Array(tot * 3), Nn = new Float32Array(tot * 3), C = new Float32Array(tot * 3); let o = 0; for (const p of parts) { P.set(p.attributes.position.array, o * 3); Nn.set(p.attributes.normal.array, o * 3); C.set(p.attributes.color.array, o * 3); o += p.attributes.position.count; } out.setAttribute('position', new T.BufferAttribute(P, 3)); out.setAttribute('normal', new T.BufferAttribute(Nn, 3)); out.setAttribute('color', new T.BufferAttribute(C, 3)); return out; };
     const vm = toon(0xffffff, { vc: true, fresh: true, rough: 0.92 });
-    const pineG = mkMerged(pine, [PAL.bark, 0x2c4a2e, 0x34573a, 0x3d6644]);
-    const roundG = mkMerged([new T.CylinderGeometry(0.35, 0.5, 2.6, 6).translate(0, 1.3, 0), new T.IcosahedronGeometry(2.6, 1).translate(0, 4.6, 0), new T.IcosahedronGeometry(1.7, 1).translate(1.4, 3.8, 0.6)], [PAL.bark, 0x4f7a3a, 0x628c46]);
-    const autG = mkMerged([new T.CylinderGeometry(0.35, 0.5, 2.6, 6).translate(0, 1.3, 0), new T.IcosahedronGeometry(2.6, 1).translate(0, 4.6, 0), new T.IcosahedronGeometry(1.7, 1).translate(1.4, 3.8, 0.6)], [PAL.bark, 0xb8661f, 0xc98a2a]);
-    const rockG = mkMerged([new T.DodecahedronGeometry(1.4, 0).translate(0, 0.6, 0)], [0x85817a]);
-    const bushG = mkMerged([new T.IcosahedronGeometry(0.9, 0).translate(0, 0.5, 0)], [0x4a6b36]);
+    const pineG = assets.pine_a || mkMerged(pine, [PAL.bark, 0x2c4a2e, 0x34573a, 0x3d6644]);
+    const roundG = assets.oak_a || mkMerged([new T.CylinderGeometry(0.35, 0.5, 2.6, 6).translate(0, 1.3, 0), new T.IcosahedronGeometry(2.6, 1).translate(0, 4.6, 0), new T.IcosahedronGeometry(1.7, 1).translate(1.4, 3.8, 0.6)], [PAL.bark, 0x4f7a3a, 0x628c46]);
+    const autG = assets.oak_aut_a || mkMerged([new T.CylinderGeometry(0.35, 0.5, 2.6, 6).translate(0, 1.3, 0), new T.IcosahedronGeometry(2.6, 1).translate(0, 4.6, 0), new T.IcosahedronGeometry(1.7, 1).translate(1.4, 3.8, 0.6)], [PAL.bark, 0xb8661f, 0xc98a2a]);
+    const rockG = assets.rock_a || mkMerged([new T.DodecahedronGeometry(1.4, 0).translate(0, 0.6, 0)], [0x85817a]);
+    const bushG = assets.bush_a || mkMerged([new T.IcosahedronGeometry(0.9, 0).translate(0, 0.5, 0)], [0x4a6b36]);
     const flowerG = mkMerged([new T.CylinderGeometry(0.03, 0.03, 0.5, 4).translate(0, 0.25, 0), new T.SphereGeometry(0.15, 6, 5).translate(0, 0.55, 0)], [0x4a6b36, 0xf0eadc]);
-    const iPine = mk('pine', pineG, vm, 1800), iRound = mk('round', roundG, vm, 1200), iAut = mk('autumn', autG, vm, 900), iRock = mk('rock', rockG, vm, 500), iBush = mk('bush', bushG, vm, 600), iFlower = mk('flower', flowerG, vm, 2200);
+    const real = !!assets.pine_a, iPine = mk('pine', pineG, vm, real ? 900 : 1800), iRound = mk('round', roundG, vm, real ? 250 : 1200), iAut = mk('autumn', autG, vm, real ? 350 : 900), iRock = mk('rock', rockG, vm, real ? 150 : 500), iBush = mk('bush', bushG, vm, 600), iFlower = mk('flower', flowerG, vm, 2200);
+    const iPine2 = real ? mk('pine2', assets.pine_b, vm, 900) : iPine, iRound2 = real ? mk('round2', assets.oak_b, vm, 250) : iRound, iAut2 = real ? mk('autumn2', assets.oak_aut_b, vm, 350) : iAut, iRock2 = real ? mk('rock2', assets.rock_b, vm, 150) : iRock;
     const keep = opts.keepClear || [];
     const dummy = new T.Object3D(), tint = new T.Color();
     const place = (im, x, y, z, s, ry, col) => { if (im.count >= im.instanceMatrix.count) return; dummy.position.set(x, y, z); dummy.rotation.set(0, ry, 0); dummy.scale.setScalar(s); dummy.updateMatrix(); im.setMatrixAt(im.count, dummy.matrix); if (col != null) { tint.set(col); im.setColorAt(im.count, tint); } im.count++; };
@@ -417,11 +426,11 @@
       if (keep.some((k) => Math.hypot(x - k.x, z - k.z) < k.r)) continue;
       const h = wd.height(x, z); if (h < WORLD.water + 0.8) continue;
       const b = wd.biome(x, z, h), s = 0.8 + R() * 0.7, ry = R() * TAU, roll = R();
-      if (b === 'forest') { if (roll < 0.34) { place(iPine, x, h - 0.2, z, s, ry); colliders.push({ x, z, r: 0.55 * s }); } else if (roll < 0.4) place(iBush, x, h, z, s, ry); }
-      else if (b === 'meadow') { if (roll < 0.035 && r > 56) { place(iRound, x, h - 0.2, z, s, ry); colliders.push({ x, z, r: 0.6 * s }); } else if (roll < 0.05) place(iBush, x, h, z, s, ry); else if (roll < 0.22) place(iFlower, x, h, z, 0.8 + R() * 0.8, ry, PAL.cloth[(R() * 12) | 0]); }
-      else if (b === 'autumn') { if (roll < 0.24) { place(iAut, x, h - 0.2, z, s, ry); colliders.push({ x, z, r: 0.6 * s }); } else if (roll < 0.28) place(iBush, x, h, z, s, ry); }
-      else if (b === 'rock') { if (roll < 0.06) { place(iRock, x, h - 0.2, z, s * 1.4, ry); colliders.push({ x, z, r: 1.3 * s * 1.4 }); } else if (roll < 0.1) place(iPine, x, h - 0.2, z, s * 0.9, ry); }
-      else if (b === 'sand') { if (roll < 0.02) { place(iRock, x, h - 0.2, z, s * 0.8, ry); colliders.push({ x, z, r: 1.1 * s * 0.8 }); } }
+      if (b === 'forest') { if (roll < 0.34) { place(R() < 0.5 ? iPine : iPine2, x, h - 0.2, z, s, ry); colliders.push({ x, z, r: 0.55 * s }); } else if (roll < 0.4) place(iBush, x, h, z, s, ry); }
+      else if (b === 'meadow') { if (roll < 0.035 && r > 56) { place(R() < 0.5 ? iRound : iRound2, x, h - 0.2, z, s, ry); colliders.push({ x, z, r: 0.6 * s }); } else if (roll < 0.05) place(iBush, x, h, z, s, ry); else if (roll < 0.22) place(iFlower, x, h, z, 0.8 + R() * 0.8, ry, PAL.cloth[(R() * 12) | 0]); }
+      else if (b === 'autumn') { if (roll < 0.24) { place(R() < 0.5 ? iAut : iAut2, x, h - 0.2, z, s, ry); colliders.push({ x, z, r: 0.6 * s }); } else if (roll < 0.28) place(iBush, x, h, z, s, ry); }
+      else if (b === 'rock') { if (roll < 0.06) { place(R() < 0.5 ? iRock : iRock2, x, h - 0.2, z, s * 1.4, ry); colliders.push({ x, z, r: 1.3 * s * 1.4 }); } else if (roll < 0.1) place(R() < 0.5 ? iPine : iPine2, x, h - 0.2, z, s * 0.9, ry); }
+      else if (b === 'sand') { if (roll < 0.02) { place(R() < 0.5 ? iRock : iRock2, x, h - 0.2, z, s * 0.8, ry); colliders.push({ x, z, r: 1.1 * s * 0.8 }); } }
     }
     for (const im of Object.values(inst)) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
     return { colliders, inst };
@@ -488,5 +497,5 @@
 
   window.QKit = { T, PAL, PHYS, WORLD, toon, mesh, grp, at, outline: hullMat, rngOf, hashStr, makeNoise, AV_DEFAULT, AV_COUNTS, AV_NAMES, cleanAvatar, makeAvatar, nameSprite,
     makeCoin, makeCrate, makeParachute, makeBeacon, makeMonument, makeLighthouse, makeWindmill, makeCabin, makeCampfire, makeRuins, makeBridge,
-    makeWorldData, makeTerrain, makeWater, makeSky, makeClouds, scatter, makeFx, makeBody, stepBody, smooth, clamp, lerp };
+    loadAssets, makeWorldData, makeTerrain, makeWater, makeSky, makeClouds, scatter, makeFx, makeBody, stepBody, smooth, clamp, lerp };
 })();

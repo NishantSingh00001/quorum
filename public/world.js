@@ -28,7 +28,9 @@
     L.fire = place(K.makeCampfire(), p.x + 4, p.z - 11, 0, 0); keep.push({ x: p.x + 4, z: p.z - 11, r: 3 }); ticks.push((t) => L.fire.userData.tick(t, W.mood.night));
     p = { x: wd.peakC.x * 0.62, z: wd.peakC.z * 0.62 }; L.ruins = place(K.makeRuins(), p.x, p.z, 0.8, 0.4); keep.push({ ...p, r: 9 });
     /* lighthouse colliders etc */
-    const sc = K.scatter(wd, scene, { keepClear: keep }); W.colliders = sc.colliders.concat(keep.map((k) => ({ x: k.x, z: k.z, r: Math.max(2, k.r * 0.45) }))); W.inst = sc.inst;
+    const doScatter = () => { const sc = K.scatter(wd, scene, { keepClear: keep }); W.colliders = sc.colliders.concat(keep.map((k) => ({ x: k.x, z: k.z, r: Math.max(2, k.r * 0.45) }))); W.inst = sc.inst; };
+    doScatter();
+    W.rescatter = () => { Object.values(W.inst).forEach((im) => { scene.remove(im); im.dispose(); }); doScatter(); if (W.moodName) W.setMood(W.moodName); };
     /* lights */
     W.sun = new T.DirectionalLight(0xffffff, 2); W.sun.castShadow = true; W.sun.shadow.mapSize.set(opts.shadow || 2048, opts.shadow || 2048);
     const sh = W.sun.shadow.camera; sh.left = sh.bottom = -60; sh.right = sh.top = 60; sh.near = 1; sh.far = 400; W.sun.shadow.bias = -0.0006; W.sun.shadow.normalBias = 0.5;
