@@ -102,7 +102,7 @@
     ['Beacon', () => K.makeBeacon(), 'A pillar of light you can see from anywhere in the world, with rings that spread from the landing spot.', 9, 3],
     ['Monument', () => K.makeMonument(), 'The Commons. A round table on a stone dais where every room starts, with a flag on a pole.', 16, 3],
     ['Lighthouse', () => K.makeLighthouse(), 'Cobalt and cream, with a beam that sweeps the lake. The best landmark for giving directions.', 30, 8],
-    ['Windmill', () => K.makeWindmill(), 'Turns slowly on the meadow. Easy to spot from the highlands.', 12, 5.5],
+    ['Windmill', () => K.makeWindmill(), 'Turns slowly on the meadow. Easy to spot from the highlands.', 20, 6],
     ['Cabin', () => K.makeCabin(), 'The camp near the forest edge, with a chimney and glowing windows at night.', 14, 2.5],
     ['Campfire', () => K.makeCampfire(), 'Warm light and flicker at dusk. Players can sit here and emote.', 6, 1.2],
     ['Ruins', () => K.makeRuins(), 'Broken columns on the highlands, the hardest place to get to.', 16, 3],

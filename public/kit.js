@@ -537,7 +537,7 @@
   ['makeLighthouse', 'makeWindmill', 'makeCabin', 'makeCampfire', 'makeMonument', 'makeRuins', 'makeBridge', 'makeCrate', 'makeCoin', 'makeParachute'].forEach((n) => (old[n] = KK[n]));
   const wrap = (n) => (props[n] ? props[n].clone(true) : null);
   KK.loadProps = () => Promise.all(['lighthouse', 'windmill', 'cabin', 'campfire', 'monument', 'ruins', 'bridge', 'crate', 'coin', 'parachute'].map((n) => new Promise((res) => new T.GLTFLoader().load('/models/' + n + '.glb', (g) => {
-    g.scene.traverse((o) => { if (o.isMesh) { o.material = propMat; o.castShadow = o.receiveShadow = true; } }); props[n] = g.scene; res();
+    g.scene.traverse((o) => { if (o.isMesh) { const ca = o.geometry.attributes.color; if (ca && !o.geometry.userData.lin) { for (let i = 0; i < ca.array.length; i++) if (i % ca.itemSize < 3) ca.array[i] = Math.pow(ca.array[i], 2.2); o.geometry.userData.lin = 1; ca.needsUpdate = true; } o.material = propMat; o.castShadow = o.receiveShadow = true; } }); props[n] = g.scene; res();
   }, undefined, () => res()))));
   const gen = { makeRuins: 'ruins', makeBridge: 'bridge', makeCabin: 'cabin', makeCrate: 'crate', makeCoin: 'coin' };
   Object.entries(gen).forEach(([fn, n]) => { KK[fn] = (...a) => wrap(n) || old[fn](...a); });
