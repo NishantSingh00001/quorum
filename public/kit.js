@@ -336,7 +336,7 @@
     const s = new T.Mesh(g, m); s.userData.u = u; s.renderOrder = -10; return s;
   }
   function makeClouds(rnd) {
-    const g = new T.Group(), mat = new T.MeshToonMaterial({ color: 0xffffff, gradientMap: rampTex, emissive: 0x303a55 });
+    const g = new T.Group(), mat = new T.MeshToonMaterial({ color: 0xffffff, gradientMap: rampTex, emissive: 0x1a2038 });
     for (let i = 0; i < 22; i++) {
       const c = new T.Group(); const n = 3 + ((rnd() * 3) | 0);
       for (let j = 0; j < n; j++) { const b = new T.Mesh(new T.IcosahedronGeometry(7 + rnd() * 6, 1), mat); b.position.set((j - n / 2) * 9 + rnd() * 4, rnd() * 3, rnd() * 5); b.scale.y = 0.62; c.add(b); }

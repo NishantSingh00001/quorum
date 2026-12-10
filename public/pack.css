@@ -71,3 +71,4 @@
 .plan{display:grid;gap:12px;padding:0;list-style:none;max-width:60ch;font-size:19px}
 .plan li{padding:14px 0;border-top:1px solid var(--k3)}
 @media(max-width:900px){.biomes{grid-template-columns:repeat(2,1fr)}.facts,.cust,.props,.phys{grid-template-columns:1fr}.tl,.hud{grid-template-columns:1fr 1fr}.ctl{max-height:none}.phero{min-height:86vh}}
+.phero::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(10,12,20,.78),rgba(10,12,20,.1) 60%,transparent);pointer-events:none;z-index:1}

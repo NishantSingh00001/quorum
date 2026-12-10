@@ -21,19 +21,19 @@
   }
 
   /* ---------- hero world ---------- */
-  const sw = stage($('cvWorld'), { fov: 55, exposure: 0.95 });
+  const sw = stage($('cvWorld'), { fov: 58, exposure: 0.72 });
   const world = K.buildWorld(sw.scene, K.hashStr('LOWLAND'), { shadow: 2048 });
   const hv = { yaw: 0.6, pitch: 0.42, idle: 0 }; drag($('cvWorld'), hv);
   const fx = K.makeFx(sw.scene);
   function setMood(m) { world.setMood(m); sw.r.setClearColor(world.mood.fog); document.querySelectorAll('#mood button').forEach((b) => { b.className = 'btn sm' + (b.dataset.m === m ? '' : ' alt'); }); }
   document.querySelectorAll('#mood button').forEach((b) => (b.onclick = () => setMood(b.dataset.m))); setMood('golden');
-  const focus = new T.Vector3(0, 6, 0);
+  const focus = new T.Vector3(0, 4, 0);
   sw.fn = (t, dt) => {
     hv.idle += dt; if (hv.idle > 2) hv.yaw += dt * 0.07;
-    const d = 74, h = 18 + hv.pitch * 60;
+    const d = 96, h = 26 + hv.pitch * 60;
     sw.cam.position.set(Math.sin(hv.yaw) * d * Math.cos(hv.pitch), h, Math.cos(hv.yaw) * d * Math.cos(hv.pitch));
     sw.cam.lookAt(focus); world.follow(focus.x, focus.y, focus.z); world.tick(t, dt);
-    if (Math.random() < 0.3) fx.emit(1, (Math.random() - 0.5) * 20, 3, (Math.random() - 0.5) * 20, { color: K.PAL.lime, up: 3, g: -0.5, life: 3, size: 34, speed: 0.5 });
+    if (Math.random() < 0.3) fx.emit(1, (Math.random() - 0.5) * 20, 3, (Math.random() - 0.5) * 20, { color: K.PAL.lime, up: 3, g: -0.5, life: 3, size: 2.2, speed: 0.5 });
     fx.update(dt, sw.r.domElement.height * 0.5);
   };
 

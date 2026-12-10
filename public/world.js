@@ -2,9 +2,9 @@
 (function () {
   const K = window.QKit, T = K.T;
   const MOODS = {
-    golden: { top: 0x2338ff, mid: 0x59c3ff, hor: 0xffd9a0, fog: 0xf6d6a8, sun: 0xffe2b0, sunI: 2.4, hemiS: 0xbfd8ff, hemiG: 0x7a6a4a, hemiI: 0.9, exp: 1.0, night: 0, sunPos: [-120, 90, -80] },
-    dusk: { top: 0x1a1a5e, mid: 0x6a4aa8, hor: 0xff8a5a, fog: 0xc07a78, sun: 0xff9a6a, sunI: 1.5, hemiS: 0x8a7ac8, hemiG: 0x3a2a3a, hemiI: 0.8, exp: 0.95, night: 0.6, sunPos: [-160, 30, -60] },
-    night: { top: 0x04061a, mid: 0x0d1440, hor: 0x2a3a78, fog: 0x1a2250, sun: 0x8aa8ff, sunI: 0.55, hemiS: 0x3a4a9a, hemiG: 0x10142a, hemiI: 0.7, exp: 0.9, night: 1, sunPos: [90, 120, 60] },
+    golden: { top: 0x2338ff, mid: 0x59c3ff, hor: 0xffd9a0, fog: 0xf6d6a8, sun: 0xffe2b0, sunI: 1.7, hemiS: 0xbfd8ff, hemiG: 0x6a5a3a, hemiI: 0.55, exp: 1.0, night: 0, sunPos: [-120, 90, -80] },
+    dusk: { top: 0x1a1a5e, mid: 0x6a4aa8, hor: 0xff8a5a, fog: 0xc07a78, sun: 0xff9a6a, sunI: 1.2, hemiS: 0x8a7ac8, hemiG: 0x3a2a3a, hemiI: 0.5, exp: 0.95, night: 0.6, sunPos: [-160, 30, -60] },
+    night: { top: 0x04061a, mid: 0x0d1440, hor: 0x2a3a78, fog: 0x1a2250, sun: 0x8aa8ff, sunI: 0.5, hemiS: 0x3a4a9a, hemiG: 0x10142a, hemiI: 0.5, exp: 0.9, night: 1, sunPos: [90, 120, 60] },
   };
   function buildWorld(scene, seed, opts = {}) {
     const wd = K.makeWorldData(seed), R = K.rngOf(seed ^ 0xabc), W = {};
@@ -33,7 +33,7 @@
     W.sun = new T.DirectionalLight(0xffffff, 2); W.sun.castShadow = true; W.sun.shadow.mapSize.set(opts.shadow || 2048, opts.shadow || 2048);
     const sh = W.sun.shadow.camera; sh.left = sh.bottom = -60; sh.right = sh.top = 60; sh.near = 1; sh.far = 400; W.sun.shadow.bias = -0.0006; W.sun.shadow.normalBias = 0.5;
     scene.add(W.sun, W.sun.target); W.hemi = new T.HemisphereLight(0xffffff, 0x444444, 1); scene.add(W.hemi);
-    scene.fog = new T.Fog(0xffffff, 80, 420);
+    scene.fog = new T.Fog(0xffffff, 120, 520);
     W.setMood = (name) => {
       const m = (W.mood = MOODS[name] || MOODS.golden); const u = W.sky.userData.u; u.top.value.set(m.top); u.mid.value.set(m.mid); u.hor.value.set(m.hor);
       scene.fog.color.set(m.fog); W.sun.color.set(m.sun); W.sun.intensity = m.sunI; W.hemi.color.set(m.hemiS); W.hemi.groundColor.set(m.hemiG); W.hemi.intensity = m.hemiI;
