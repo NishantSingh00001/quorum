@@ -28,14 +28,21 @@
   Promise.all([K.loadAssets(), K.loadProps()]).then(() => world.rescatter());
   function setMood(m) { world.setMood(m); sw.r.setClearColor(world.mood.fog); document.querySelectorAll('#mood button').forEach((b) => { b.className = 'btn sm' + (b.dataset.m === m ? '' : ' alt'); }); }
   document.querySelectorAll('#mood button').forEach((b) => (b.onclick = () => setMood(b.dataset.m))); setMood('golden');
-  const focus = new T.Vector3(0, 4, 0);
+  const focus = new T.Vector3(0, 4, 0), wp = { x: 0, z: 0 }, fly = { on: false, a: 0.6 }, S = world.stream; let ro = 0;
+  const readout = $('readout'), km = (v) => (Math.abs(v) < 1000 ? Math.round(v) + ' m' : (Math.abs(v) / 1000).toFixed(Math.abs(v) < 1e5 ? 1 : 0) + ' km');
+  const go = (dist) => { fly.a = (K.hashStr('go' + dist) % 628) / 100; wp.x = Math.cos(fly.a) * dist; wp.z = Math.sin(fly.a) * dist; S.prime(wp.x, wp.z); };
+  document.querySelectorAll('#tele button').forEach((b) => (b.onclick = () => { if (b.dataset.d === 'fly') { fly.on = !fly.on; b.textContent = fly.on ? 'Stop flying' : 'Fly over it'; } else go(+b.dataset.d); }));
   sw.fn = (t, dt) => {
     hv.idle += dt; if (hv.idle > 2) hv.yaw += dt * 0.07;
-    const d = 96, h = 26 + hv.pitch * 60;
-    sw.cam.position.set(Math.sin(hv.yaw) * d * Math.cos(hv.pitch), h, Math.cos(hv.yaw) * d * Math.cos(hv.pitch));
-    sw.cam.lookAt(focus); world.follow(focus.x, focus.y, focus.z); world.tick(t, dt);
-    if (Math.random() < 0.3) fx.emit(1, (Math.random() - 0.5) * 20, 3, (Math.random() - 0.5) * 20, { color: K.PAL.lime, up: 3, g: -0.5, life: 3, size: 2.2, speed: 0.5 });
+    if (fly.on) { fly.a += Math.sin(t * 0.07) * dt * 0.12; wp.x += Math.cos(fly.a) * 140 * dt; wp.z += Math.sin(fly.a) * 140 * dt; }
+    const gy = Math.max(world.wd.height(wp.x, wp.z), K.WORLD.water); focus.y += (gy + 4 - focus.y) * Math.min(1, dt * 2);
+    world.follow(wp.x, focus.y, wp.z); focus.x = wp.x - S.origin.x; focus.z = wp.z - S.origin.z;
+    const d = 96, h = focus.y + 22 + hv.pitch * 60;
+    sw.cam.position.set(focus.x + Math.sin(hv.yaw) * d * Math.cos(hv.pitch), h, focus.z + Math.cos(hv.yaw) * d * Math.cos(hv.pitch));
+    sw.cam.lookAt(focus); world.tick(t, dt);
+    if (Math.random() < 0.3) fx.emit(1, focus.x + (Math.random() - 0.5) * 20, focus.y + 3, focus.z + (Math.random() - 0.5) * 20, { color: K.PAL.lime, up: 3, g: -0.5, life: 3, size: 2.2, speed: 0.5 });
     fx.update(dt, sw.r.domElement.height * 0.5);
+    ro += dt; if (ro > 0.3) { ro = 0; readout.textContent = km(wp.x) + ' east, ' + km(wp.z) + ' south of spawn. ' + S.chunks.size + ' chunks loaded, ' + (S.tris / 1e6).toFixed(2) + ' million triangles.'; }
   };
 
   /* ---------- biomes ---------- */

@@ -25,9 +25,11 @@
   <canvas class="pv" id="cvWorld" aria-label="Rotating view of the Lowland world"></canvas>
   <div class="ptext">
     <h1>Lowland</h1>
-    <p class="lead">The break room is a 640 metre open world every room shares. Walk it, run it, swim it, and race your team to whatever falls from the sky.</p>
+    <p class="lead">The break room is an open world with no edge you will ever reach. Walk it, run it, swim it, and race your team to whatever falls from the sky.</p>
     <div class="row" id="mood" role="group" aria-label="Time of day"><button class="btn sm" data-m="golden">Golden hour</button><button class="btn alt sm" data-m="dusk">Dusk</button><button class="btn alt sm" data-m="night">Night</button></div>
-    <p class="note">Drag to look around. Everything you see is generated in the browser, nothing is downloaded art.</p>
+    <div class="row" id="tele" role="group" aria-label="Travel"><button class="btn alt sm" type="button" data-d="0">Spawn</button><button class="btn alt sm" type="button" data-d="10000">10 km away</button><button class="btn alt sm" type="button" data-d="1000000">1,000 km away</button><button class="btn alt sm" type="button" data-d="4900000">4,900 km away</button><button class="btn alt sm" type="button" data-d="fly">Fly over it</button></div>
+    <p class="note" id="readout">Spawn.</p>
+    <p class="note">Drag to look around. The land is generated from the room code as you move, so there is no loading screen and no fence.</p>
   </div>
 </section>
 
@@ -36,7 +38,7 @@
   <p class="lead dark">Each room grows its own Lowland from its room code, so the hills and the lake sit in a different place for every team, and the same place for everyone inside it.</p>
   <div class="biomes" id="biomes"></div>
   <dl class="facts">
-    <div><dt>Size</dt><dd>640 by 640 metres, 290 metre play radius, fenced by mountains and sea.</dd></div>
+    <div><dt>Size</dt><dd>About 10,000 km across, generated in 64 metre chunks around you. Only what is near you is kept in memory.</dd></div>
     <div><dt>Landmarks</dt><dd>The Commons monument at the centre, a lighthouse on the lake shore, a windmill on the meadow, a cabin camp with a fire, mountain ruins. They exist so you can say where you are.</dd></div>
     <div><dt>Light</dt><dd>Three moods that cycle: golden hour, dusk with a lit campfire, and night with a swinging lighthouse beam.</dd></div>
     <div><dt>Look</dt><dd>Painted low-poly shapes, three step toon light, ink outlines, warm fog. Cobalt and lime from Quorum appear in the sky, the monument and every reward.</dd></div>

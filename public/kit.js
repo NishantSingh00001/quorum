@@ -287,16 +287,28 @@
   /* ---------- terrain / world ---------- */
   const WORLD = { size: 640, seg: 400, water: -1.2 };
   function makeWorldData(seed) {
-    const N = makeNoise(seed), R = rngOf(seed ^ 0x9e3779b1);
+    const N = makeNoise(seed), R = rngOf(seed ^ 0x9e3779b1), CELL = 420;
     const lakeA = R() * TAU, lakeD = 120 + R() * 40, lakeC = { x: Math.cos(lakeA) * lakeD, z: Math.sin(lakeA) * lakeD };
     const rimA = lakeA + Math.PI * (0.8 + R() * 0.4), peakC = { x: Math.cos(rimA) * 190, z: Math.sin(rimA) * 190 };
+    const hsh = (i, j, k) => { let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1274126177) + seed) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+    const fc = new Map();
+    const feat = (i, j) => {
+      const key = i * 4194304 + j; let f = fc.get(key); if (f) return f;
+      const px = (i + 0.15 + hsh(i, j, 2) * 0.7) * CELL, pz = (j + 0.15 + hsh(i, j, 3) * 0.7) * CELL, far = Math.hypot(px, pz) > 380;
+      f = { lake: far && hsh(i, j, 1) < 0.45 ? { x: px, z: pz, r: 55 + hsh(i, j, 4) * 45, d: 9 + hsh(i, j, 5) * 9 } : null, peak: far && hsh(i, j, 6) < 0.5 ? { x: (i + hsh(i, j, 7)) * CELL, z: (j + hsh(i, j, 8)) * CELL, r: 70 + hsh(i, j, 9) * 70, d: 18 + hsh(i, j, 10) * 34 } : null };
+      if (fc.size > 4000) fc.clear(); fc.set(key, f); return f;
+    };
     function height(x, z) {
       const r = Math.hypot(x, z), flat = smooth(30, 70, r);
-      let h = N.fbm(x * 0.0045, z * 0.0045, 5) * 46 + N.fbm(x * 0.02, z * 0.02, 3) * 4;
+      let h = N.fbm(x * 0.0045, z * 0.0045, 5) * 46 + N.fbm(x * 0.02, z * 0.02, 3) * 4 + N.fbm(x * 0.0006 + 9, z * 0.0006 - 4, 3) * 40 * smooth(250, 900, r);
       h *= flat; h += (1 - flat) * 1.5 + 2.2 * flat;
-      const lk = Math.hypot(x - lakeC.x, z - lakeC.z); h -= smooth(70, 0, lk) * 15 * flat;
-      const pk = Math.hypot(x - peakC.x, z - peakC.z); h += smooth(90, 0, pk) * 32 * flat;
-      const edge = smooth(250, 305, r); h += edge * 36;
+      h -= smooth(70, 0, Math.hypot(x - lakeC.x, z - lakeC.z)) * 15 * flat; h += smooth(90, 0, Math.hypot(x - peakC.x, z - peakC.z)) * 32 * flat;
+      const ci = Math.floor(x / CELL), cj = Math.floor(z / CELL);
+      for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) {
+        const f = feat(i, j);
+        if (f.lake) h -= smooth(f.lake.r, 0, Math.hypot(x - f.lake.x, z - f.lake.z)) * f.lake.d * flat;
+        if (f.peak) h += smooth(f.peak.r, 0, Math.hypot(x - f.peak.x, z - f.peak.z)) * f.peak.d * flat;
+      }
       return h;
     }
     function biome(x, z, h) {
@@ -321,34 +333,18 @@
     if (texCache[n]) return texCache[n];
     const t = texLoader.load('/tex/' + n + (n === 'grass' || n === 'ground_n' || n.startsWith('water_n') ? '.jpg' : '.png')); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = /_n/.test(n) ? T.LinearEncoding : T.sRGBEncoding; t.anisotropy = 8; return (texCache[n] = t);
   }
-  function makeTerrain(wd) {
-    const S = WORLD.size, seg = WORLD.seg, geo = new T.PlaneGeometry(S, S, seg, seg); geo.rotateX(-Math.PI / 2);
-    const pos = geo.attributes.position, n = pos.count, col = new Float32Array(n * 3), aW = new Float32Array(n * 4), aS = new Float32Array(n), c = new T.Color(), rr = rngOf(wd.seed ^ 77), nz = makeNoise(wd.seed ^ 5);
-    const hs = new Float32Array(n);
-    for (let i = 0; i < n; i++) { hs[i] = wd.height(pos.getX(i), pos.getZ(i)); pos.setY(i, hs[i]); }
-    geo.computeVertexNormals(); const nor = geo.attributes.normal;
-    for (let i = 0; i < n; i++) {
-      const x = pos.getX(i), z = pos.getZ(i), h = hs[i], b = wd.biome(x, z, h), slope = 1 - nor.getY(i), pair = BIOME_COL[b];
-      c.set(pair[(rr() * 2) | 0]); const j = (rr() - 0.5) * 0.06; c.offsetHSL(0, 0, j); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-      const patch = nz.fbm(x * 0.045, z * 0.045, 3) * 0.5 + 0.5, fine = nz.fbm(x * 0.2 + 40, z * 0.2, 2) * 0.5 + 0.5;
-      let g = 1, d = 0, r = 0, sa = 0, sn = 0;
-      if (b === 'forest' || b === 'autumn') { d = smooth(0.35, 0.7, patch) * 0.8; g = 1 - d; }
-      if (b === 'meadow') { d = smooth(0.62, 0.85, fine * patch) * 0.45; g = 1 - d; }
-      if (b === 'rock') { r = 0.55; g = 0.25; d = 0.2; }
-      r = Math.max(r, smooth(0.16, 0.34, slope + (fine - 0.5) * 0.06));
-      if (b === 'sand' || h < WORLD.water + 0.9) sa = 1 - smooth(WORLD.water + 0.4, WORLD.water + 1.6, h) * 0.0 > 0 ? smooth(WORLD.water + 2.0, WORLD.water + 0.4, h) * 0.9 + (b === 'sand' ? 0.6 : 0) : 0;
-      sn = b === 'snow' ? smooth(0.0, 1, 1 - smooth(0.34, 0.6, slope)) * 0.95 : 0;
-      const sum = g + d + r + sa || 1; aW[i * 4] = g / sum * (1 - r * 0.0); aW[i * 4 + 1] = d / sum; aW[i * 4 + 2] = r / sum; aW[i * 4 + 3] = sa / sum; aS[i] = sn;
-      /* tint is subtle: blend toward white so textures carry the colour */
-      col[i * 3] = 0.55 + col[i * 3] * 0.45; col[i * 3 + 1] = 0.55 + col[i * 3 + 1] * 0.45; col[i * 3 + 2] = 0.55 + col[i * 3 + 2] * 0.45;
-    }
-    geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.setAttribute('aW', new T.BufferAttribute(aW, 4)); geo.setAttribute('aS', new T.BufferAttribute(aS, 1));
-    const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
+  /* ---------- chunk streaming: an effectively unbounded world ---------- */
+  const CH = 64, LIM = 5e6, REBASE = 3072;
+  const BC = {}; for (const b in BIOME_COL) BC[b] = BIOME_COL[b].map((h) => new T.Color(h));
+  function makeStream(wd, opts = {}) {
+    const S = { origin: { x: 0, z: 0 }, chunks: new Map(), group: new T.Group(), rebased: false, radius: opts.radius || 8, tris: 0 };
+    const nz = makeNoise(wd.seed ^ 5), c = new T.Color(), tmat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, side: T.DoubleSide });
     const U = { tNm: { value: tex('ground_n') }, uWater: { value: WORLD.water }, tG: { value: tex('grass') }, tD: { value: tex('dirt') }, tR: { value: tex('rock') }, tS: { value: tex('sand') }, tN: { value: tex('snow') } };
+    const mat = tmat;
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aW; attribute float aS; varying vec4 vW; varying float vS; varying vec3 vWP;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = aW; vS = aS; vWP = position;');
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = aW; vS = aS; vWP = (modelMatrix * vec4(position, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tG,tD,tR,tS,tN,tNm; uniform float uWater; varying vec4 vW; varying float vS; varying vec3 vWP;\nvec4 lay(sampler2D t, vec2 p, float s){ vec4 a=texture2D(t,p/s); vec4 b=texture2D(t,p/(s*0.29)+0.37); return mix(a,b,0.30); }')
         .replace('#include <map_fragment>', `vec2 wp = vWP.xz;
           vec4 cg = lay(tG, wp, 5.0); cg.a = dot(cg.rgb, vec3(0.3, 0.59, 0.11)); vec4 cd = lay(tD, wp, 5.5), cr = lay(tR, wp, 9.0), cs = lay(tS, wp, 6.0), cn = lay(tN, wp, 8.0);
@@ -363,30 +359,18 @@
           { vec2 dH = vec2(dFdx(hgt), dFdy(hgt)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 grad = sign(det) * (dH.x * r1 + dH.y * r2); normal = normalize(abs(det) * normal - 1.2 * grad); }
           { vec3 n1 = texture2D(tNm, wp / 3.2).xyz * 2.0 - 1.0, n2 = texture2D(tNm, wp / 0.8 + 0.5).xyz * 2.0 - 1.0; vec3 pert = vec3(n1.x + n2.x * 0.6, 0.0, -(n1.y + n2.y * 0.6)) * 0.55 * (1.0 - vS * 0.7) * (1.0 - vW.w * 0.75 - vW.z * 0.3); normal = normalize(normal + (viewMatrix * vec4(pert, 0.0)).xyz); }`);
     };
-    const m = new T.Mesh(geo, mat); m.receiveShadow = true; return m;
-  }
-  function makeWater(wd) {
-    const S = WORLD.size, N = 512, buf = new Uint8Array(N * N * 4), HMIN = -30, HR = 140;
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const h = wd.height((i + 0.5) / N * S - S / 2, (j + 0.5) / N * S - S / 2), v = Math.round(clamp((h - HMIN) / HR, 0, 1) * 65535), k = (j * N + i) * 4;
-      buf[k] = v >> 8; buf[k + 1] = v & 255; buf[k + 2] = 0; buf[k + 3] = 255;
-    }
-    const ht = new T.DataTexture(buf, N, N, T.RGBAFormat); ht.minFilter = ht.magFilter = T.NearestFilter; ht.needsUpdate = true;
-    const geo = new T.PlaneGeometry(S * 1.6, S * 1.6, 1, 1); geo.rotateX(-Math.PI / 2);
-    const u = { uT: { value: 0 }, tW1: { value: tex('water_n1') }, tW2: { value: tex('water_n2') }, tH: { value: ht }, uS: { value: S }, uN: { value: N }, uW: { value: WORLD.water }, uHM: { value: new T.Vector2(HMIN, HR) } };
-    const mat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.05, metalness: 0.0, transparent: true, opacity: 1, envMapIntensity: 1.5, depthWrite: false });
-    mat.onBeforeCompile = (s) => {
+    const wu = { uT: { value: 0 }, tW1: { value: tex('water_n1') }, tW2: { value: tex('water_n2') } }; S.waterU = wu;
+    const wmat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.05, metalness: 0.0, transparent: true, opacity: 1, envMapIntensity: 1.5, depthWrite: false });
+    const s = wu, u = wu;
+    wmat.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, u);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; attribute float aD; varying float vD;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vD = aD;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        uniform float uT, uS, uN, uW; uniform sampler2D tH, tW1, tW2; uniform vec2 uHM; varying vec3 vWp;
-        float dec(vec2 uv){ vec4 c = texture2D(tH, uv); return uHM.x + (c.r * 255.0 * 256.0 + c.g * 255.0) / 65535.0 * uHM.y; }
-        float hAt(vec2 w){ vec2 p = w / uS + 0.5; vec2 q = p * uN - 0.5; vec2 f = fract(q), b = (floor(q) + 0.5) / uN, o = vec2(1.0 / uN);
-          float h00 = dec(b), h10 = dec(b + vec2(o.x, 0.)), h01 = dec(b + vec2(0., o.y)), h11 = dec(b + o); return mix(mix(h00, h10, f.x), mix(h01, h11, f.x), f.y); }
+        uniform float uT; uniform sampler2D tW1, tW2; varying vec3 vWp; varying float vD;
         float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
         float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }`)
         .replace('#include <color_fragment>', `#include <color_fragment>
-        float depthM = max(uW - hAt(vWp.xz), 0.0);
+        float depthM = max(vD, 0.0);
         vec3 shallow = vec3(0.26, 0.58, 0.56), deepc = vec3(0.02, 0.13, 0.22);
         vec3 wcol = mix(shallow, deepc, smoothstep(0.0, 7.0, depthM));
         float wob = (vn(vWp.xz * 1.7 + uT * 0.35) - 0.5) * 0.22 + sin(uT * 1.3 + vWp.x * 0.6) * 0.05;
@@ -401,7 +385,72 @@
             vec3 a1 = texture2D(tW1, p / 9.0 + vec2(uT * 0.012, uT * 0.008)).xyz * 2.0 - 1.0, a2 = texture2D(tW2, p / 3.3 - vec2(uT * 0.02, -uT * 0.015)).xyz * 2.0 - 1.0; dx += (a1.x * 0.5 + a2.x * 0.35) * 0.55; dz += (a1.y * 0.5 + a2.y * 0.35) * 0.55;
             vec3 nW = normalize(vec3(-dx, 1.0, -dz)); normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz); }`);
     };
-    const m = new T.Mesh(geo, mat); m.position.y = WORLD.water; m.userData.u = u; m.renderOrder = 2; return m;
+    const wIdx = new Map();
+    const gridIndex = (seg) => {
+      if (wIdx.has(seg)) return wIdx.get(seg); const n = seg + 1, idx = [];
+      for (let j = 0; j < seg; j++) for (let i = 0; i < seg; i++) { const a = j * n + i, b = a + 1, d = a + n, e = d + 1; idx.push(a, d, b, b, d, e); }
+      wIdx.set(seg, idx); return idx;
+    };
+    function build(cx, cz, seg) {
+      const x0 = cx * CH, z0 = cz * CH, st = CH / seg, n = seg + 1, B = n + 2, H = new Float32Array(B * B);
+      for (let j = 0; j < B; j++) for (let i = 0; i < B; i++) H[j * B + i] = wd.height(x0 + (i - 1) * st, z0 + (j - 1) * st);
+      const skirt = 4 * n, V = n * n + skirt, pos = new Float32Array(V * 3), nor = new Float32Array(V * 3), col = new Float32Array(V * 3), aW = new Float32Array(V * 4), aS = new Float32Array(V), aD = new Float32Array(n * n);
+      let minH = 1e9;
+      const fill = (v, i, j, drop) => {
+        const hh = H[(j + 1) * B + i + 1], x = x0 + i * st, z = z0 + j * st;
+        const gx = (H[(j + 1) * B + i] - H[(j + 1) * B + i + 2]) / (2 * st), gz = (H[j * B + i + 1] - H[(j + 2) * B + i + 1]) / (2 * st), il = 1 / Math.hypot(gx, 1, gz);
+        pos[v * 3] = i * st - CH / 2; pos[v * 3 + 1] = hh - drop; pos[v * 3 + 2] = j * st - CH / 2; nor[v * 3] = gx * il; nor[v * 3 + 1] = il; nor[v * 3 + 2] = gz * il;
+        const slope = 1 - il, b = wd.biome(x, z, hh), pair = BC[b], hv = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
+        c.copy(pair[hv > 0.5 ? 1 : 0]).offsetHSL(0, 0, (hv - 0.5) * 0.06);
+        const patch = nz.fbm(x * 0.045, z * 0.045, 3) * 0.5 + 0.5, fine = nz.fbm(x * 0.2 + 40, z * 0.2, 2) * 0.5 + 0.5;
+        let g = 1, d = 0, r = 0, sa = 0, sn = 0;
+        if (b === 'forest' || b === 'autumn') { d = smooth(0.35, 0.7, patch) * 0.8; g = 1 - d; }
+        if (b === 'meadow') { d = smooth(0.62, 0.85, fine * patch) * 0.45; g = 1 - d; }
+        if (b === 'rock') { r = 0.55; g = 0.25; d = 0.2; }
+        r = Math.max(r, smooth(0.16, 0.34, slope + (fine - 0.5) * 0.06));
+        if (b === 'sand' || hh < WORLD.water + 0.9) sa = smooth(WORLD.water + 2.0, WORLD.water + 0.4, hh) * 0.9 + (b === 'sand' ? 0.6 : 0);
+        sn = b === 'snow' ? (1 - smooth(0.34, 0.6, slope)) * 0.95 : 0;
+        const sum = g + d + r + sa || 1; aW[v * 4] = g / sum; aW[v * 4 + 1] = d / sum; aW[v * 4 + 2] = r / sum; aW[v * 4 + 3] = sa / sum; aS[v] = sn;
+        col[v * 3] = 0.55 + c.r * 0.45; col[v * 3 + 1] = 0.55 + c.g * 0.45; col[v * 3 + 2] = 0.55 + c.b * 0.45; return hh;
+      };
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const hh = fill(j * n + i, i, j, 0); if (hh < minH) minH = hh; aD[j * n + i] = WORLD.water - hh; }
+      const idx = gridIndex(seg).slice(); let v = n * n; const sk = (a, b, c2, d2) => idx.push(a, b, c2, c2, b, d2);
+      const edge = (get, flip) => { const base = v; for (let t = 0; t < n; t++) { const i = get(t); fill(v++, i[0], i[1], 3.5); } for (let t = 0; t < n - 1; t++) { const a = get(t), b = get(t + 1), ia = a[1] * n + a[0], ib = b[1] * n + b[0], sa = base + t, sb = base + t + 1; if (flip) sk(ib, ia, sb, sa); else sk(ia, ib, sa, sb); } };
+      edge((t) => [t, 0], false); edge((t) => [t, seg], true); edge((t) => [0, t], true); edge((t) => [seg, t], false);
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(nor, 3)); geo.setAttribute('color', new T.BufferAttribute(col, 3));
+      geo.setAttribute('aW', new T.BufferAttribute(aW, 4)); geo.setAttribute('aS', new T.BufferAttribute(aS, 1)); geo.setIndex(idx); geo.computeBoundingSphere();
+      const mesh = new T.Mesh(geo, mat); mesh.receiveShadow = true; mesh.position.set(x0 + CH / 2 - S.origin.x, 0, z0 + CH / 2 - S.origin.z); S.group.add(mesh);
+      const rec = { cx, cz, seg, mesh, water: null, tris: idx.length / 3 };
+      if (minH < WORLD.water + 0.4) {
+        const wp = new Float32Array(n * n * 3); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = j * n + i; wp[q * 3] = i * st - CH / 2; wp[q * 3 + 1] = WORLD.water; wp[q * 3 + 2] = j * st - CH / 2; }
+        const wg = new T.BufferGeometry(); wg.setAttribute('position', new T.BufferAttribute(wp, 3)); wg.setAttribute('aD', new T.BufferAttribute(aD, 1)); wg.setIndex(gridIndex(seg)); wg.computeBoundingSphere();
+        const wm = new T.Mesh(wg, wmat); wm.position.copy(mesh.position); wm.renderOrder = 2; S.group.add(wm); rec.water = wm;
+      }
+      S.tris += rec.tris; return rec;
+    }
+    function drop(rec) { S.group.remove(rec.mesh); rec.mesh.geometry.dispose(); if (rec.water) { S.group.remove(rec.water); rec.water.geometry.dispose(); } S.tris -= rec.tris; }
+    const lodOf = (d) => (d <= 3.2 ? 40 : d <= 5.5 ? 20 : 10);
+    let queue = [], last = null;
+    S.local = (x, z) => ({ x: x - S.origin.x, z: z - S.origin.z });
+    S.update = (wx, wz, budget = 5) => {
+      wx = clamp(wx, -LIM, LIM); wz = clamp(wz, -LIM, LIM);
+      if (Math.hypot(wx - S.origin.x, wz - S.origin.z) > REBASE) {
+        S.origin.x = Math.round(wx / CH) * CH; S.origin.z = Math.round(wz / CH) * CH; S.rebased = true;
+        S.chunks.forEach((r) => { r.mesh.position.set(r.cx * CH + CH / 2 - S.origin.x, 0, r.cz * CH + CH / 2 - S.origin.z); if (r.water) r.water.position.copy(r.mesh.position); });
+      }
+      const pcx = Math.floor(wx / CH), pcz = Math.floor(wz / CH);
+      if (!last || last.x !== pcx || last.z !== pcz) {
+        last = { x: pcx, z: pcz }; const R = S.radius, want = new Map();
+        for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) { const d = Math.hypot(dx, dz); if (d <= R) want.set((pcx + dx) + ',' + (pcz + dz), { cx: pcx + dx, cz: pcz + dz, d, seg: lodOf(d) }); }
+        S.chunks.forEach((r, key) => { const w = want.get(key); if (!w && Math.hypot(r.cx - pcx, r.cz - pcz) > R + 1.5) { drop(r); S.chunks.delete(key); } });
+        queue = []; want.forEach((w, key) => { const r = S.chunks.get(key); if (!r || r.seg !== w.seg) queue.push({ ...w, key }); }); queue.sort((a, b) => a.d - b.d);
+      }
+      const t0 = performance.now();
+      while (queue.length && performance.now() - t0 < budget) { const w = queue.shift(), old = S.chunks.get(w.key); if (old) drop(old); S.chunks.set(w.key, build(w.cx, w.cz, w.seg)); }
+      S.pending = queue.length;
+    };
+    S.prime = (wx, wz, ring = 3) => { S.update(wx, wz, 0); let n = 0; while (queue.length && queue[0].d <= ring) { const w = queue.shift(); S.chunks.set(w.key, build(w.cx, w.cz, w.seg)); n++; } };
+    return S;
   }
   function makeSky() {
     const g = new T.SphereGeometry(900, 32, 20);
@@ -447,25 +496,34 @@
       if (!ps) return mk(name, geo, vm, cap);
       const parts = ps.map((p, i) => mk(name + '_' + i, p.geo, p.mat || vm, cap)); return { parts, count: 0, instanceMatrix: { count: cap } };
     };
-    const iPine = mkA('pine', 'pine_a', pineG, real ? 700 : 1800), iRound = mkA('round', 'oak_a', roundG, real ? 220 : 1200), iAut = mkA('autumn', 'oak_aut_a', autG, real ? 300 : 900), iRock = mkA('rock', 'rock_a', rockG, real ? 150 : 500), iBush = mkA('bush', 'bush_a', bushG, 700), iFlower = mk('flower', flowerG, vm, 2200);
-    const iPine2 = real ? mkA('pine2', 'pine_b', pineG, 700) : iPine, iRound2 = real ? mkA('round2', 'oak_b', roundG, 220) : iRound, iAut2 = real ? mkA('autumn2', 'oak_aut_b', autG, 300) : iAut, iRock2 = real ? mkA('rock2', 'rock_b', rockG, 150) : iRock;
+    const iPine = mkA('pine', 'pine_a', pineG, real ? 1100 : 1800), iRound = mkA('round', 'oak_a', roundG, real ? 220 : 1200), iAut = mkA('autumn', 'oak_aut_a', autG, real ? 400 : 900), iRock = mkA('rock', 'rock_a', rockG, real ? 220 : 500), iBush = mkA('bush', 'bush_a', bushG, 700), iFlower = mk('flower', flowerG, vm, 2200);
+    const iPine2 = real ? mkA('pine2', 'pine_b', pineG, 1100) : iPine, iRound2 = real ? mkA('round2', 'oak_b', roundG, 220) : iRound, iAut2 = real ? mkA('autumn2', 'oak_aut_b', autG, 400) : iAut, iRock2 = real ? mkA('rock2', 'rock_b', rockG, 220) : iRock;
     const keepClear0 = 0;
     const keep = opts.keepClear || [];
     const dummy = new T.Object3D(), tint = new T.Color();
     const place = (im, x, y, z, s, ry, col) => { if (im.count >= im.instanceMatrix.count) return; dummy.position.set(x, y, z); dummy.rotation.set(0, ry, 0); dummy.scale.setScalar(s); dummy.updateMatrix(); const ps = im.parts || [im]; if (col != null) tint.set(col); for (const p of ps) { p.setMatrixAt(im.count, dummy.matrix); if (col != null) p.setColorAt(im.count, tint); p.count = im.count + 1; } im.count++; };
-    for (let i = 0; i < 26000; i++) {
-      const x = (R() - 0.5) * 560, z = (R() - 0.5) * 560, r = Math.hypot(x, z); if (r > 285) continue;
-      if (keep.some((k) => Math.hypot(x - k.x, z - k.z) < k.r)) continue;
-      const h = wd.height(x, z); if (h < WORLD.water + 0.8) continue;
-      const b = wd.biome(x, z, h), s = 0.8 + R() * 0.7, ry = R() * TAU, roll = R();
-      if (b === 'forest') { if (roll < 0.34) { place(R() < 0.5 ? iPine : iPine2, x, h - 0.2, z, s, ry); colliders.push({ x, z, r: 0.55 * s }); } else if (roll < 0.4) place(iBush, x, h, z, s, ry); }
-      else if (b === 'meadow') { if (roll < 0.035 && r > 56) { place(R() < 0.5 ? iRound : iRound2, x, h - 0.2, z, s, ry); colliders.push({ x, z, r: 0.6 * s }); } else if (roll < 0.05) place(iBush, x, h, z, s, ry); else if (roll < 0.22) place(iFlower, x, h, z, 0.8 + R() * 0.8, ry, PAL.cloth[(R() * 12) | 0]); }
-      else if (b === 'autumn') { if (roll < 0.24) { place(R() < 0.5 ? iAut : iAut2, x, h - 0.2, z, s, ry); colliders.push({ x, z, r: 0.6 * s }); } else if (roll < 0.28) place(iBush, x, h, z, s, ry); }
-      else if (b === 'rock') { if (roll < 0.06) { place(R() < 0.5 ? iRock : iRock2, x, h - 0.2, z, s * 1.4, ry); colliders.push({ x, z, r: 1.3 * s * 1.4 }); } else if (roll < 0.1) place(R() < 0.5 ? iPine : iPine2, x, h - 0.2, z, s * 0.9, ry); }
-      else if (b === 'sand') { if (roll < 0.02) { place(R() < 0.5 ? iRock : iRock2, x, h - 0.2, z, s * 0.8, ry); colliders.push({ x, z, r: 1.1 * s * 0.8 }); } }
+    const wraps = [iPine, iPine2, iRound, iRound2, iAut, iAut2, iRock, iRock2, iBush, iFlower];
+    function fill(cx, cz, ox, oz, keepNow = keep) {
+      colliders.length = 0; for (const im of wraps) { im.count = 0; for (const p of im.parts || [im]) p.count = 0; }
+      const CS = 6, RAD = 150;
+      for (let cj = Math.floor((cz - RAD) / CS); cj <= Math.floor((cz + RAD) / CS); cj++) for (let ci = Math.floor((cx - RAD) / CS); ci <= Math.floor((cx + RAD) / CS); ci++) {
+        const R = rngOf(Math.imul(ci, 73856093) ^ Math.imul(cj, 19349663) ^ wd.seed);
+        for (let q = 0; q < 3; q++) {
+          const x = (ci + R()) * CS, z = (cj + R()) * CS, s = 0.8 + R() * 0.7, ry = R() * TAU, roll = R(), thin = R(), pick = R() < 0.5, d = Math.hypot(x - cx, z - cz), lx = x - ox, lz = z - oz;
+          if (d > RAD || (d > 60 && thin < ((d - 60) / 90) * 0.75)) continue;
+          if (keepNow.some((kp) => Math.hypot(x - kp.x, z - kp.z) < kp.r)) continue;
+          const h = wd.height(x, z); if (h < WORLD.water + 0.8) continue;
+          const b = wd.biome(x, z, h), r = Math.hypot(x, z);
+          if (b === 'forest') { if (roll < 0.34) { place(pick ? iPine : iPine2, lx, h - 0.2, lz, s, ry); colliders.push({ x, z, r: 0.55 * s }); } else if (roll < 0.4) place(iBush, lx, h, lz, s, ry); }
+          else if (b === 'meadow') { if (roll < 0.035 && r > 56) { place(pick ? iRound : iRound2, lx, h - 0.2, lz, s, ry); colliders.push({ x, z, r: 0.6 * s }); } else if (roll < 0.05) place(iBush, lx, h, lz, s, ry); else if (roll < 0.22) place(iFlower, lx, h, lz, 0.8 + R() * 0.8, ry, PAL.cloth[(R() * 12) | 0]); }
+          else if (b === 'autumn') { if (roll < 0.24) { place(pick ? iAut : iAut2, lx, h - 0.2, lz, s, ry); colliders.push({ x, z, r: 0.6 * s }); } else if (roll < 0.28) place(iBush, lx, h, lz, s, ry); }
+          else if (b === 'rock') { if (roll < 0.06) { place(pick ? iRock : iRock2, lx, h - 0.2, lz, s * 1.4, ry); colliders.push({ x, z, r: 1.3 * s * 1.4 }); } else if (roll < 0.1) place(pick ? iPine : iPine2, lx, h - 0.2, lz, s * 0.9, ry); }
+          else if (b === 'sand') { if (roll < 0.02) { place(pick ? iRock : iRock2, lx, h - 0.2, lz, s * 0.8, ry); colliders.push({ x, z, r: 1.1 * s * 0.8 }); } }
+        }
+      }
+      for (const im of Object.values(inst)) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
     }
-    for (const im of Object.values(inst)) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
-    return { colliders, inst };
+    return { colliders, inst, fill };
   }
 
   /* ---------- particles ---------- */
@@ -511,7 +569,7 @@
     if (b.buffer > 0 && (b.coyote > 0 || b.swim)) { b.vy = b.swim ? P.jump * 0.6 : P.jump; b.grounded = false; b.coyote = 0; b.buffer = 0; b.jumped = true; }
     b.vy -= P.gravity * dt * (b.swim ? 1 - P.waterDensity / P.bodyDensity : 1); if (b.swim) b.vy *= 1 - 3 * dt; else b.vy -= Math.sign(b.vy) * P.airDrag * b.vy * b.vy * dt;
     let nx = b.x + b.vx * dt, nz = b.z + b.vz * dt;
-    const r = Math.hypot(nx, nz), lim = 292; if (r > lim) { nx *= lim / r; nz *= lim / r; }
+    nx = clamp(nx, -LIM, LIM); nz = clamp(nz, -LIM, LIM);
     /* slope block */
     const hn = wd.height(nx, nz), rise = (hn - wd.height(b.x, b.z)) / Math.max(0.001, Math.hypot(nx - b.x, nz - b.z));
     if (b.grounded && rise > P.maxSlope * 1.9) { nx = b.x; nz = b.z; b.vx *= 0.3; b.vz *= 0.3; }
@@ -529,7 +587,7 @@
 
   window.QKit = { T, PAL, PHYS, WORLD, toon, mesh, grp, at, outline: hullMat, rngOf, hashStr, makeNoise, AV_DEFAULT, AV_COUNTS, AV_NAMES, cleanAvatar, makeAvatar, nameSprite,
     makeCoin, makeCrate, makeParachute, makeBeacon, makeMonument, makeLighthouse, makeWindmill, makeCabin, makeCampfire, makeRuins, makeBridge,
-    loadAssets, makeWorldData, makeTerrain, makeWater, makeSky, makeClouds, scatter, makeFx, makeBody, stepBody, smooth, clamp, lerp };
+    loadAssets, makeWorldData, makeStream, makeSky, makeClouds, scatter, makeFx, makeBody, stepBody, smooth, clamp, lerp };
 
   /* ---------- Blender-modelled props (glTF), with code-driven animation ---------- */
   const props = {}, propMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });

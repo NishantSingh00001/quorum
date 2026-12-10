@@ -10,8 +10,7 @@
     const wd = K.makeWorldData(seed), R = K.rngOf(seed ^ 0xabc), W = {};
     W.wd = wd; W.group = new T.Group(); scene.add(W.group);
     W.sky = K.makeSky(); scene.add(W.sky);
-    W.terrain = K.makeTerrain(wd); W.group.add(W.terrain);
-    W.water = K.makeWater(wd); W.group.add(W.water);
+    W.stream = K.makeStream(wd, { radius: opts.radius || 8 }); W.group.add(W.stream.group); W.stream.prime(0, 0);
     W.clouds = K.makeClouds(R); W.group.add(W.clouds);
     const L = (W.landmarks = {}), keep = [], ticks = []; W.land = new T.Group(); W.group.add(W.land);
     const place = (obj, x, z, ry = 0, sink = 0.3) => { obj.position.set(x, wd.height(x, z) - sink, z); obj.rotation.y = ry; W.land.add(obj); return obj; };
@@ -35,7 +34,8 @@
     };
     buildLandmarks();
     /* lighthouse colliders etc */
-    const doScatter = () => { const sc = K.scatter(wd, scene, { keepClear: keep }); W.colliders = sc.colliders.concat(keep.map((k) => ({ x: k.x, z: k.z, r: Math.max(2, k.r * 0.45) }))); W.inst = sc.inst; };
+    let lastFill = null;
+    const doScatter = () => { const sc = K.scatter(wd, scene, { keepClear: keep }); W.sc = sc; W.inst = sc.inst; W.colliders = sc.colliders; W.landCols = () => keep.map((kp) => ({ x: kp.x, z: kp.z, r: Math.max(2, kp.r * 0.45) })); lastFill = null; };
     doScatter();
     W.rescatter = () => { buildLandmarks(); Object.values(W.inst).forEach((im) => { scene.remove(im); im.dispose(); }); doScatter(); if (W.moodName) W.setMood(W.moodName); };
     /* lights */
@@ -57,8 +57,15 @@
       if (opts.renderer && opts.exposure !== false) opts.renderer.toneMappingExposure = m.exp;
     };
     W.setMood(opts.mood || 'golden');
-    W.follow = (x, y, z) => { W.sun.target.position.set(x, y, z); W.sun.position.copy(W.sun.target.position).addScaledVector(W.sunDir, 160); W.sky.position.set(x, 0, z); };
-    W.tick = (t, dt) => { W.water.userData.u.uT.value = t; W.clouds.userData.tick(dt); ticks.forEach((f) => f(t)); };
+    /* x, z are world metres (can be millions); everything drawn is shifted by the stream origin to keep precision */
+    W.follow = (x, y, z) => {
+      const S = W.stream; S.update(x, z);
+      if (S.rebased) { S.rebased = false; W.land.position.set(-S.origin.x, 0, -S.origin.z); lastFill = null; }
+      const lx = x - S.origin.x, lz = z - S.origin.z;
+      if (!lastFill || Math.hypot(x - lastFill.x, z - lastFill.z) > 24 || lastFill.o !== S.origin.x + ':' + S.origin.z) { W.sc.fill(x, z, S.origin.x, S.origin.z, keep); lastFill = { x, z, o: S.origin.x + ':' + S.origin.z }; }
+      W.sun.target.position.set(lx, y, lz); W.sun.position.copy(W.sun.target.position).addScaledVector(W.sunDir, 160); W.sky.position.set(lx, 0, lz); W.clouds.position.set(lx, 0, lz);
+    };
+    W.tick = (t, dt) => { W.stream.waterU.uT.value = t; W.clouds.userData.tick(dt); ticks.forEach((f) => f(t)); };
     return W;
   }
   K.buildWorld = buildWorld; K.MOODS = MOODS;
