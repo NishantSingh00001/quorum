@@ -106,8 +106,8 @@
   addEventListener('scroll', () => { S = Math.min(1, scrollY / (innerHeight * 0.9)); }, { passive: true });
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
-    const wide = w > 900; root.position.x = wide ? 4.4 : 0; root.position.y = wide ? 0 : -0.4;
-    camera.position.set(0, wide ? 6.2 : 8, wide ? 16.5 : 24); camera.lookAt(wide ? 1.4 : 0, wide ? 1.0 : 1.6, 0); camera.updateProjectionMatrix();
+    const wide = w > 900; root.position.x = wide ? 5.2 : 0; root.position.y = wide ? -0.6 : -0.4;
+    camera.position.set(0, wide ? 5.4 : 8, wide ? 11.8 : 22); camera.lookAt(wide ? 2.2 : 0, wide ? 1.1 : 1.6, 0); camera.updateProjectionMatrix();
   }
   addEventListener('resize', resize); resize();
   let vis = true; new IntersectionObserver((e) => { vis = e[0].isIntersecting; }).observe(canvas);
@@ -125,7 +125,7 @@
     screens.forEach((s, i) => {
       const a = s.a + (still ? 0 : t * 0.00012) + sp * 0.8, R = 4.4 + sp * 1.4, k = ease(Math.max(0, Math.min(1, e * 1.5 - 0.3 - i * 0.12)));
       s.grp.position.set(Math.cos(a) * R * k, 3.5 + sp * 0.8 + (still ? 0 : Math.sin(t * 0.0013 + i * 1.7) * 0.14) - (1 - k) * 3, Math.sin(a) * R * k);
-      s.grp.rotation.y = -root.rotation.y; s.grp.rotation.x = -0.12; s.grp.scale.setScalar(k * 0.9);
+      s.grp.rotation.y = -root.rotation.y; s.grp.rotation.x = -0.12; s.grp.scale.setScalar(k * 1.05);
     });
     peers.forEach((p, i) => { const a = t * 0.0004 * (i % 2 ? -1 : 1) + i * 1.7, r = 1.1 + (i + 1) * 0.5 + Math.sin(t * 0.001 + i) * 0.25; p.sp.position.set(Math.cos(a) * r, 0.75 + (i % 2) * 0.25, Math.sin(a * 1.3) * r); p.sp.material.opacity = e; });
     pulses.forEach((m, i) => { const k = (t * 0.00055 + i / 8) % 1, a = (i / 8) * Math.PI * 2, r = 4.5 - 3.9 * k; m.position.set(Math.cos(a) * r, 0.3, Math.sin(a) * r); });
