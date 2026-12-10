@@ -42,12 +42,12 @@
   BI.forEach(([n, c, s]) => { const d = el('div', '', n); d.style.background = '#' + c.toString(16).padStart(6, '0'); d.style.color = [0xf4f8ff, 0xf0dba0, 0x7fd66b, 0xe0a23a].includes(c) ? '#0a0c14' : '#fff'; d.append(el('small', '', s)); $('biomes').append(d); });
 
   /* ---------- character customiser ---------- */
-  const sa = stage($('cvAvatar'), { fov: 32, exposure: 1.05 });
+  const sa = stage($('cvAvatar'), { fov: 32, exposure: 0.85 });
   const studio = (st, bg) => {
     st.scene.background = new T.Color(bg); st.scene.fog = null;
-    const hemi = new T.HemisphereLight(0xdfe8ff, 0x303a70, 1.0); const sun = new T.DirectionalLight(0xfff0d0, 2.6); sun.position.set(4, 8, 6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); const c = sun.shadow.camera; c.left = c.bottom = -4; c.right = c.top = 4;
-    const rim = new T.DirectionalLight(0x59c3ff, 1.4); rim.position.set(-5, 3, -6);
-    const floor = new T.Mesh(new T.CircleGeometry(30, 48), K.toon(0x2338ff)); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
+    const hemi = new T.HemisphereLight(0xdfe8ff, 0x303a70, 0.5); const sun = new T.DirectionalLight(0xfff0d0, 1.5); sun.position.set(4, 8, 6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); const c = sun.shadow.camera; c.left = c.bottom = -4; c.right = c.top = 4;
+    const rim = new T.DirectionalLight(0x59c3ff, 0.9); rim.position.set(-5, 3, -6);
+    const floor = new T.Mesh(new T.CircleGeometry(30, 48), K.toon(0x2338ff, { fresh: true })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
     const ring = new T.Mesh(new T.RingGeometry(1.5, 1.6, 48), new T.MeshBasicMaterial({ color: K.PAL.lime })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.01;
     st.scene.add(hemi, sun, rim, floor, ring);
   };
@@ -79,16 +79,16 @@
     av2.idle += dt; if (av2.idle > 3) av2.yaw += dt * 0.5;
     const s = state(); if (anim === 'Jump') { jt += dt; const ph = jt % 1.0; s.vy = ph < 0.45 ? 4 : -4; s.grounded = ph > 0.95; av.object.position.y = Math.max(0, Math.sin(Math.min(ph / 0.9, 1) * Math.PI) * 1.2); } else av.object.position.y = anim === 'Swim' ? -0.2 : 0;
     av.update(dt, { speed: s.speed, run: s.run, grounded: s.grounded, vy: s.vy, swim: s.swim, emote: s.emote });
-    const d = 8.2; sa.cam.position.set(Math.sin(av2.yaw) * d * Math.cos(av2.pitch), 1.0 + Math.sin(av2.pitch) * d, Math.cos(av2.yaw) * d * Math.cos(av2.pitch)); sa.cam.lookAt(0, 1.0, 0);
+    const d = 6.2; sa.cam.position.set(Math.sin(av2.yaw) * d * Math.cos(av2.pitch), 1.0 + Math.sin(av2.pitch) * d, Math.cos(av2.yaw) * d * Math.cos(av2.pitch)); sa.cam.lookAt(0, 1.0, 0);
   };
   /* crowd lineup */
-  const sl = stage($('cvLine'), { fov: 30, exposure: 1.05 }); studio(sl, 0x1b2150);
+  const sl = stage($('cvLine'), { fov: 30, exposure: 0.85 }); studio(sl, 0x1b2150);
   const crowd = []; const rr = K.rngOf(42);
   for (let i = 0; i < 9; i++) { const c = {}; for (const k in K.AV_COUNTS) c[k] = (rr() * K.AV_COUNTS[k]) | 0; const a = K.makeAvatar(c); a.object.position.x = (i - 4) * 1.55; a.object.position.z = Math.sin(i * 1.7) * 0.5; a.phase = i; a.mode = ['Idle', 'Wave', 'Dance', 'Idle', 'Cheer', 'Walk', 'Idle', 'Dance', 'Wave'][i]; sl.scene.add(a.object); crowd.push(a); }
   sl.fn = (t, dt) => { crowd.forEach((a) => { const m = a.mode; a.update(dt, { speed: m === 'Walk' ? 0.8 : 0, emote: m === 'Wave' ? 'wave' : m === 'Dance' ? 'dance' : m === 'Cheer' ? 'cheer' : '' }); a.object.rotation.y = Math.sin(t * 0.4 + a.phase) * 0.35; }); sl.cam.position.set(0, 2.6, 16); sl.cam.lookAt(0, 1.2, 0); };
 
   /* ---------- props ---------- */
-  const sp = stage($('cvProp'), { fov: 36, exposure: 1.05 }); studio(sp, 0xcfe6ff); sp.scene.children.find((c) => c.isMesh && c.geometry.type === 'CircleGeometry').material = K.toon(0x7fd66b);
+  const sp = stage($('cvProp'), { fov: 36, exposure: 0.9 }); studio(sp, 0xcfe6ff); sp.scene.children.find((c) => c.isMesh && c.geometry.type === 'CircleGeometry').material = K.toon(0x7fd66b);
   const PROPS = [
     ['Coin', () => K.makeCoin(), 'The Quorum token. A hexagon with a lime face that spins and sparkles, worth one point.', 3.2, 0.5],
     ['Supply crate', () => { const g = new T.Group(); g.add(K.makeCrate(), K.makeParachute()); return g; }, 'What falls from the sky. A parachute slows it for the whole warning, then the crate lands and opens into coins.', 11, 3],
