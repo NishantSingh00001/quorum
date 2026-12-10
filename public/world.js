@@ -11,26 +11,31 @@
     W.wd = wd; W.group = new T.Group(); scene.add(W.group);
     W.sky = K.makeSky(); scene.add(W.sky);
     W.terrain = K.makeTerrain(wd); W.group.add(W.terrain);
-    W.water = K.makeWater(); W.group.add(W.water);
+    W.water = K.makeWater(wd); W.group.add(W.water);
     W.clouds = K.makeClouds(R); W.group.add(W.clouds);
-    const place = (obj, x, z, ry = 0, sink = 0.3) => { obj.position.set(x, wd.height(x, z) - sink, z); obj.rotation.y = ry; W.group.add(obj); return obj; };
-    const L = (W.landmarks = {}), keep = [], ticks = [];
+    const L = (W.landmarks = {}), keep = [], ticks = []; W.land = new T.Group(); W.group.add(W.land);
+    const place = (obj, x, z, ry = 0, sink = 0.3) => { obj.position.set(x, wd.height(x, z) - sink, z); obj.rotation.y = ry; W.land.add(obj); return obj; };
+    const buildLandmarks = () => {
+    while (W.land.children.length) W.land.remove(W.land.children[0]); keep.length = 0; ticks.length = 0; const R = K.rngOf(seed ^ 0xabc);
     L.monument = place(K.makeMonument(), 0, 0); keep.push({ x: 0, z: 0, r: 14 });
     ticks.push((t) => L.monument.userData.tick(t));
     /* lighthouse at the lake shore facing the commons */
     const dir = new T.Vector2(-wd.lakeC.x, -wd.lakeC.z).normalize(); let sx = wd.lakeC.x, sz = wd.lakeC.z;
-    for (let i = 0; i < 160 && wd.height(sx, sz) < K.WORLD.water + 2.2; i++) { sx += dir.x * 2; sz += dir.y * 2; }
-    L.lighthouse = place(K.makeLighthouse(), sx, sz, 0, 1.2); keep.push({ x: sx, z: sz, r: 9 }); ticks.push((t) => L.lighthouse.userData.tick(t));
+    const dry = (x, z) => { for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; if (wd.height(x + Math.cos(a) * 6, z + Math.sin(a) * 6) < K.WORLD.water + 0.9) return false; } return wd.height(x, z) > K.WORLD.water + 1.6; };
+    for (let i = 0; i < 220 && !dry(sx, sz); i++) { sx += dir.x * 2; sz += dir.y * 2; }
+    L.lighthouse = place(K.makeLighthouse(), sx, sz, 0, 0.4); keep.push({ x: sx, z: sz, r: 9 }); ticks.push((t) => L.lighthouse.userData.tick(t));
     const ang = (a, d) => ({ x: Math.cos(a) * d, z: Math.sin(a) * d });
     let p = ang(0.5 + R(), 95); L.windmill = place(K.makeWindmill(), p.x, p.z, -0.4); keep.push({ ...p, r: 8 }); ticks.push((t) => L.windmill.userData.tick(t));
     const ca = 2.6 + R() * 0.5; p = ang(ca, 120); L.cabins = [];
     for (let i = 0; i < 3; i++) { const q = { x: p.x + (i - 1) * 16 + R() * 3, z: p.z + (i % 2) * 9 }; const c = place(K.makeCabin([K.PAL.coral, K.PAL.cobalt, K.PAL.sun][i]), q.x, q.z, 0.3 + i * 0.2); L.cabins.push(c); keep.push({ ...q, r: 6.5 }); }
     L.fire = place(K.makeCampfire(), p.x + 4, p.z - 11, 0, 0); keep.push({ x: p.x + 4, z: p.z - 11, r: 3 }); ticks.push((t) => L.fire.userData.tick(t, W.mood.night));
     p = { x: wd.peakC.x * 0.62, z: wd.peakC.z * 0.62 }; L.ruins = place(K.makeRuins(), p.x, p.z, 0.8, 0.4); keep.push({ ...p, r: 9 });
+    };
+    buildLandmarks();
     /* lighthouse colliders etc */
     const doScatter = () => { const sc = K.scatter(wd, scene, { keepClear: keep }); W.colliders = sc.colliders.concat(keep.map((k) => ({ x: k.x, z: k.z, r: Math.max(2, k.r * 0.45) }))); W.inst = sc.inst; };
     doScatter();
-    W.rescatter = () => { Object.values(W.inst).forEach((im) => { scene.remove(im); im.dispose(); }); doScatter(); if (W.moodName) W.setMood(W.moodName); };
+    W.rescatter = () => { buildLandmarks(); Object.values(W.inst).forEach((im) => { scene.remove(im); im.dispose(); }); doScatter(); if (W.moodName) W.setMood(W.moodName); };
     /* lights */
     W.sun = new T.DirectionalLight(0xffffff, 2); W.sun.castShadow = true; W.sun.shadow.mapSize.set(opts.shadow || 2048, opts.shadow || 2048);
     const sh = W.sun.shadow.camera; sh.left = sh.bottom = -60; sh.right = sh.top = 60; sh.near = 1; sh.far = 400; W.sun.shadow.bias = -0.0006; W.sun.shadow.normalBias = 0.5;

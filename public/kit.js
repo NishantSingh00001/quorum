@@ -363,21 +363,42 @@
     };
     const m = new T.Mesh(geo, mat); m.receiveShadow = true; return m;
   }
-  function makeWater() {
-    const geo = new T.PlaneGeometry(WORLD.size * 1.6, WORLD.size * 1.6, 1, 1); geo.rotateX(-Math.PI / 2);
-    const u = { uT: { value: 0 } };
-    const mat = new T.MeshStandardMaterial({ color: 0x1d5566, roughness: 0.06, metalness: 0.0, transparent: true, opacity: 0.86, envMapIntensity: 1.4 });
+  function makeWater(wd) {
+    const S = WORLD.size, N = 512, buf = new Uint8Array(N * N * 4), HMIN = -30, HR = 140;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const h = wd.height((i + 0.5) / N * S - S / 2, (j + 0.5) / N * S - S / 2), v = Math.round(clamp((h - HMIN) / HR, 0, 1) * 65535), k = (j * N + i) * 4;
+      buf[k] = v >> 8; buf[k + 1] = v & 255; buf[k + 2] = 0; buf[k + 3] = 255;
+    }
+    const ht = new T.DataTexture(buf, N, N, T.RGBAFormat); ht.minFilter = ht.magFilter = T.NearestFilter; ht.needsUpdate = true;
+    const geo = new T.PlaneGeometry(S * 1.6, S * 1.6, 1, 1); geo.rotateX(-Math.PI / 2);
+    const u = { uT: { value: 0 }, tH: { value: ht }, uS: { value: S }, uN: { value: N }, uW: { value: WORLD.water }, uHM: { value: new T.Vector2(HMIN, HR) } };
+    const mat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.05, metalness: 0.0, transparent: true, opacity: 1, envMapIntensity: 1.5, depthWrite: false });
     mat.onBeforeCompile = (s) => {
-      s.uniforms.uT = u.uT;
+      Object.assign(s.uniforms, u);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uT; varying vec3 vWp;')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+        uniform float uT, uS, uN, uW; uniform sampler2D tH; uniform vec2 uHM; varying vec3 vWp;
+        float dec(vec2 uv){ vec4 c = texture2D(tH, uv); return uHM.x + (c.r * 255.0 * 256.0 + c.g * 255.0) / 65535.0 * uHM.y; }
+        float hAt(vec2 w){ vec2 p = w / uS + 0.5; vec2 q = p * uN - 0.5; vec2 f = fract(q), b = (floor(q) + 0.5) / uN, o = vec2(1.0 / uN);
+          float h00 = dec(b), h10 = dec(b + vec2(o.x, 0.)), h01 = dec(b + vec2(0., o.y)), h11 = dec(b + o); return mix(mix(h00, h10, f.x), mix(h01, h11, f.x), f.y); }
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+        float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+        float depthM = max(uW - hAt(vWp.xz), 0.0);
+        vec3 shallow = vec3(0.26, 0.58, 0.56), deepc = vec3(0.02, 0.13, 0.22);
+        vec3 wcol = mix(shallow, deepc, smoothstep(0.0, 7.0, depthM));
+        float wob = (vn(vWp.xz * 1.7 + uT * 0.35) - 0.5) * 0.22 + sin(uT * 1.3 + vWp.x * 0.6) * 0.05;
+        float foam = (1.0 - smoothstep(0.0, 0.55, depthM + wob)) * (0.55 + 0.45 * vn(vWp.xz * 4.0 - uT * 0.6));
+        float foam2 = smoothstep(0.62, 0.5, abs(depthM - 0.9 - 0.5 * sin(uT * 0.8 + vWp.x * 0.15)) ) * 0.0;
+        diffuseColor.rgb = mix(wcol, vec3(0.93, 0.97, 1.0), clamp(foam, 0.0, 1.0));
+        diffuseColor.a = clamp(mix(0.30, 0.97, smoothstep(0.0, 2.6, depthM)) + foam, 0.0, 1.0) * step(0.001, depthM + 0.2);`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
           { vec2 p = vWp.xz; float dx = 0.0, dz = 0.0;
-            dx += cos(p.x*0.35 + p.y*0.12 + uT*0.9)*0.35*0.12 + cos(p.x*1.1 - p.y*0.7 + uT*1.7)*0.9*0.04 + cos(p.x*2.7 + p.y*3.1 - uT*2.6)*2.9*0.012;
-            dz += cos(p.x*0.12 + p.y*0.31 - uT*0.7)*0.31*0.12 + cos(p.x*0.6 + p.y*1.3 - uT*1.4)*1.3*0.04 + cos(p.x*3.3 - p.y*2.4 + uT*2.1)*3.3*0.012;
+            dx += cos(p.x*0.35 + p.y*0.12 + uT*0.9)*0.35*0.10 + cos(p.x*1.1 - p.y*0.7 + uT*1.7)*0.9*0.035 + cos(p.x*2.7 + p.y*3.1 - uT*2.6)*2.9*0.010;
+            dz += cos(p.x*0.12 + p.y*0.31 - uT*0.7)*0.31*0.10 + cos(p.x*0.6 + p.y*1.3 - uT*1.4)*1.3*0.035 + cos(p.x*3.3 - p.y*2.4 + uT*2.1)*3.3*0.010;
             vec3 nW = normalize(vec3(-dx, 1.0, -dz)); normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz); }`);
     };
-    const m = new T.Mesh(geo, mat); m.position.y = WORLD.water; m.userData.u = u; return m;
+    const m = new T.Mesh(geo, mat); m.position.y = WORLD.water; m.userData.u = u; m.renderOrder = 2; return m;
   }
   function makeSky() {
     const g = new T.SphereGeometry(900, 32, 20);
@@ -506,4 +527,36 @@
   window.QKit = { T, PAL, PHYS, WORLD, toon, mesh, grp, at, outline: hullMat, rngOf, hashStr, makeNoise, AV_DEFAULT, AV_COUNTS, AV_NAMES, cleanAvatar, makeAvatar, nameSprite,
     makeCoin, makeCrate, makeParachute, makeBeacon, makeMonument, makeLighthouse, makeWindmill, makeCabin, makeCampfire, makeRuins, makeBridge,
     loadAssets, makeWorldData, makeTerrain, makeWater, makeSky, makeClouds, scatter, makeFx, makeBody, stepBody, smooth, clamp, lerp };
+
+  /* ---------- Blender-modelled props (glTF), with code-driven animation ---------- */
+  const props = {}, propMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
+  const KK = window.QKit, old = {};
+  ['makeLighthouse', 'makeWindmill', 'makeCabin', 'makeCampfire', 'makeMonument', 'makeRuins', 'makeBridge', 'makeCrate', 'makeCoin'].forEach((n) => (old[n] = KK[n]));
+  const wrap = (n) => (props[n] ? props[n].clone(true) : null);
+  KK.loadProps = () => Promise.all(['lighthouse', 'windmill', 'cabin', 'campfire', 'monument', 'ruins', 'bridge', 'crate', 'coin'].map((n) => new Promise((res) => new T.GLTFLoader().load('/models/' + n + '.glb', (g) => {
+    g.scene.traverse((o) => { if (o.isMesh) { o.material = propMat; o.castShadow = o.receiveShadow = true; } }); props[n] = g.scene; res();
+  }, undefined, () => res()))));
+  const gen = { makeRuins: 'ruins', makeBridge: 'bridge', makeCabin: 'cabin', makeCrate: 'crate', makeCoin: 'coin' };
+  Object.entries(gen).forEach(([fn, n]) => { KK[fn] = (...a) => wrap(n) || old[fn](...a); });
+  KK.makeLighthouse = () => {
+    const g = wrap('lighthouse'); if (!g) return old.makeLighthouse();
+    const beam = new T.Mesh(new T.ConeGeometry(2.4, 26, 16, 1, true), new T.MeshBasicMaterial({ color: 0xfff2b0, transparent: true, opacity: 0.16, depthWrite: false, side: T.DoubleSide, fog: false }));
+    beam.geometry.translate(0, -13, 0); beam.rotation.z = Math.PI / 2; const pivot = new T.Group(); pivot.position.y = 16.6; pivot.add(beam); g.add(pivot);
+    const wrapG = new T.Group(); wrapG.add(g); wrapG.userData.tick = (t) => { pivot.rotation.y = t * 0.8; }; return wrapG;
+  };
+  KK.makeWindmill = () => {
+    const g = wrap('windmill'); if (!g) return old.makeWindmill();
+    const sails = g.getObjectByName('sails'); const w = new T.Group(); w.add(g); w.userData.tick = (t) => { if (sails) sails.rotation.z = t * 0.6; }; return w;
+  };
+  KK.makeMonument = () => {
+    const g = wrap('monument'); if (!g) return old.makeMonument();
+    const flag = g.getObjectByName('flag'); const w = new T.Group(); w.add(g); w.userData.tick = (t) => { if (flag) flag.rotation.y = Math.sin(t * 2.6) * 0.22 + Math.sin(t * 5.1) * 0.06; }; return w;
+  };
+  KK.makeCampfire = () => {
+    const g = wrap('campfire'); if (!g) return old.makeCampfire();
+    const fire = new T.Mesh(new T.ConeGeometry(0.45, 1.5, 7), new T.MeshBasicMaterial({ color: 0xffb02e })); fire.position.y = 0.85;
+    const f2 = new T.Mesh(new T.ConeGeometry(0.28, 1.0, 7), new T.MeshBasicMaterial({ color: 0xff5a1f })); f2.position.y = 0.65;
+    const light = new T.PointLight(0xffa24a, 0, 24, 1.6); light.position.y = 1.4; const w = new T.Group(); w.add(g, fire, f2, light);
+    w.userData.tick = (t, night = 0) => { const k = 1 + Math.sin(t * 13) * 0.12 + Math.sin(t * 7.3) * 0.08; fire.scale.set(k, 1.1 - (k - 1), k); f2.scale.set(1 / k, k, 1 / k); light.intensity = night * 40 * k; }; return w;
+  };
 })();
