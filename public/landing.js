@@ -107,7 +107,7 @@
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
     const wide = w > 900; root.position.x = wide ? 5.2 : 0; root.position.y = wide ? -0.6 : -0.4;
-    camera.position.set(0, wide ? 5.4 : 8, wide ? 11.8 : 22); camera.lookAt(wide ? 2.2 : 0, wide ? 1.1 : 1.6, 0); camera.updateProjectionMatrix();
+    camera.position.set(0, wide ? 5.4 : 8, wide ? 11.8 + Math.max(0, camera.aspect - 1.9) * 5 : 22); camera.lookAt(wide ? 2.2 : 0, wide ? 1.1 : 1.6, 0); camera.updateProjectionMatrix();
   }
   addEventListener('resize', resize); resize();
   let vis = true; new IntersectionObserver((e) => { vis = e[0].isIntersecting; }).observe(canvas);
