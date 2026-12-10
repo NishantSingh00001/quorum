@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in | Quorum</title>
+<meta name="description" content="Quorum is a shared room for teams: a live whiteboard, code, decisions and a break room, all updating for everyone at once.">
+<link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/vendor/supabase.js" defer></script>
+<script src="/config.js" defer></script>
+<script src="/db.js" defer></script>
+<script src="/login.js" defer></script>
+</head>
+<body>
+<header class="bar">
+  <a class="wordmark" href="/"><i></i>Quorum</a>
+  <nav>
+    <a href="/#rooms" class="hide-m">What is inside</a>
+    <a href="/app">Your rooms</a>
+    <a href="/login" id="authlink">Sign in</a>
+  </nav>
+</header>
+<main class="authwrap">
+  <form class="panel authbox" id="form" novalidate>
+    <h2 id="title">Sign in</h2>
+    <div class="tabs2" role="group" aria-label="Mode"><button type="button" id="mIn" aria-pressed="true">Sign in</button><button type="button" id="mUp" aria-pressed="false">Create account</button></div>
+    <label id="nameWrap" class="hidden">Your name<input type="text" id="name" maxlength="40" autocomplete="name"></label>
+    <label>Email<input type="email" id="email" autocomplete="email" required></label>
+    <label>Password<input type="password" id="pw" autocomplete="current-password" minlength="8" required></label>
+    <p class="err" id="msg" role="status"></p>
+    <button class="btn" id="go" type="submit">Sign in</button>
+    <button class="btn alt" id="guest" type="button">Continue as a guest</button>
+  </form>
+</main>
+</body>
+</html>

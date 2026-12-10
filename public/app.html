@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your rooms | Quorum</title>
+<meta name="description" content="Quorum is a shared room for teams: a live whiteboard, code, decisions and a break room, all updating for everyone at once.">
+<link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/vendor/supabase.js" defer></script>
+<script src="/config.js" defer></script>
+<script src="/db.js" defer></script>
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header class="bar">
+  <a class="wordmark" href="/"><i></i>Quorum</a>
+  <nav>
+    <a href="/#rooms" class="hide-m">What is inside</a>
+    <a href="/app" aria-current="page">Your rooms</a>
+    <a href="/login" id="authlink">Sign in</a>
+  </nav>
+</header>
+<main class="page">
+  <h2 class="big" id="hello">Your rooms</h2>
+  <div class="cols">
+    <form class="panel" id="newForm">
+      <h2>Start a room</h2>
+      <label>Room name<input type="text" id="roomName" maxlength="60" placeholder="Design review" required></label>
+      <button class="btn" type="submit">Create room</button>
+    </form>
+    <form class="panel" id="joinForm">
+      <h2>Join with a code</h2>
+      <label>Six character code<input type="text" id="joinCode" maxlength="6" placeholder="A1B2C3" required></label>
+      <button class="btn alt" type="submit">Join room</button>
+    </form>
+  </div>
+  <p class="err" id="msg" role="status"></p>
+  <div class="rooms-list" id="list"></div>
+  <p><button class="btn alt sm" id="out" type="button">Sign out</button></p>
+</main>
+</body>
+</html>

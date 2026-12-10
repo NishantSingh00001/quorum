@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Room | Quorum</title>
+<meta name="description" content="Quorum is a shared room for teams: a live whiteboard, code, decisions and a break room, all updating for everyone at once.">
+<link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/vendor/supabase.js" defer></script>
+<script src="/config.js" defer></script>
+<script src="/db.js" defer></script>
+<script src="/room.js" defer></script>
+</head>
+<body class="room">
+<header class="rbar">
+  <a class="wordmark" href="/app"><i></i>Quorum</a>
+  <span class="rname" id="rname"></span>
+  <button class="code" id="code" type="button" title="Copy invite link"></button>
+  <div class="mtabs" role="tablist">
+    <button role="tab" aria-selected="true">Canvas</button>
+    <button role="tab" disabled title="In build">Code</button>
+    <button role="tab" disabled title="In build">Decide</button>
+    <button role="tab" disabled title="In build">Break room</button>
+  </div>
+  <div class="who" id="who" aria-label="People in this room"></div>
+</header>
+<div class="stagewrap" id="wrap">
+  <canvas id="board"></canvas>
+  <div class="tools" id="tools" role="toolbar" aria-label="Tools"></div>
+  <div class="swatches" id="sw" aria-label="Colour"></div>
+  <div class="zoom"><button id="zo" aria-label="Zoom out" type="button">-</button><span id="zv">100%</span><button id="zi" aria-label="Zoom in" type="button">+</button></div>
+  <div class="status" id="st">Connecting</div>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+</body>
+</html>

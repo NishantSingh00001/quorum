@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quorum</title>
+<meta name="description" content="Quorum is a shared room for teams: a live whiteboard, code, decisions and a break room, all updating for everyone at once.">
+<link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/vendor/three.min.js" defer></script>
+<script src="/vendor/supabase.js" defer></script>
+<script src="/config.js" defer></script>
+<script src="/landing.js" defer></script>
+</head>
+<body>
+<header class="bar">
+  <a class="wordmark" href="/"><i></i>Quorum</a>
+  <nav>
+    <a href="/#rooms" class="hide-m">What is inside</a>
+    <a href="/app">Your rooms</a>
+    <a href="/login" id="authlink">Sign in</a>
+  </nav>
+</header>
+<main>
+  <section class="hero">
+    <canvas class="stage" id="stage" aria-hidden="true"></canvas>
+    <h1>One room for the whole team.</h1>
+    <p class="lead">Quorum is a shared workspace that updates for everyone at once. Sketch on a canvas, edit code together, put a decision to a vote, and take a break between them.</p>
+    <p class="row"><a class="btn" href="/login?mode=up">Start a room</a><a class="btn alt" href="#rooms">See what is inside</a></p>
+  </section>
+  <section class="spec" id="rooms">
+    <h2 class="big">Four tabs in every room</h2>
+    <dl>
+      <div><dt>Canvas</dt><dd>An infinite board for notes, shapes, text and freehand ink. Everyone's cursor is visible and every change appears for the others as it happens.</dd><span class="tag live">Available</span></div>
+      <div><dt>Code</dt><dd>A shared editor with live cursors, for pairing and interviews.</dd><span class="tag">In build</span></div>
+      <div><dt>Decide</dt><dd>Put a question to the room, collect votes or rankings live, and keep the result.</dd><span class="tag">In build</span></div>
+      <div><dt>Break room</dt><dd>One small multiplayer game for the five minutes between decisions.</dd><span class="tag">In build</span></div>
+    </dl>
+  </section>
+  <section class="cta">
+    <h2 class="big">Make a room and send the link.</h2>
+    <p class="row"><a class="btn" href="/login?mode=up">Create an account</a><a class="btn alt" href="/login?guest=1">Try as a guest</a></p>
+  </section>
+</main>
+<footer><p>Built by <a href="https://github.com/NishantSingh00001">Nishant Singh</a>.</p></footer>
+</body>
+</html>
