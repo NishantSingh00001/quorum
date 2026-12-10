@@ -18,7 +18,7 @@
     const nearestDry = (x, z, r) => { if (dryAt(x, z, r)) return { x, z }; for (let s = 4; s < 160; s += 4) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, px = x + Math.cos(a) * s, pz = z + Math.sin(a) * s; if (dryAt(px, pz, r)) return { x: px, z: pz }; } return { x, z }; };
     const FP = { cabin: [3.4, 2.9], barn: [5.4, 7.4], chapel: [4, 6.5], tavern: [5.5, 4.5], watchtower: [3, 3], market: [7, 2], circle: [6.5, 6.5] };
     const heights = (x, z, ry, hw, hd) => { const co = Math.cos(ry), si = Math.sin(ry), hs = []; for (const [a, b] of [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd], [0, 0]]) hs.push(wd.height(x + a * co + b * si, z - a * si + b * co)); return hs; };
-    const flatAt = (n, x, z, ry) => { const [hw, hd] = FP[n], hs = heights(x, z, ry, hw + 0.6, hd + 0.6), lo = Math.min(...hs); return lo > K.WORLD.water + 1.0 && Math.max(...hs) - lo < 0.6; };
+    const flatAt = (n, x, z, ry) => { const [hw, hd] = FP[n], hs = heights(x, z, ry, hw + 0.6, hd + 0.6), lo = Math.min(...hs); return lo > K.WORLD.water + 1.0 && Math.max(...hs) - lo < 0.9; };
     const flatNear = (n, x, z, ry, maxR) => { if (flatAt(n, x, z, ry)) return { x, z }; for (let s = 5; s < maxR; s += 5) for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, px = x + Math.cos(a) * s, pz = z + Math.sin(a) * s; if (flatAt(n, px, pz, ry)) return { x: px, z: pz }; } return null; };
     const struct = (n, p, ry, host) => { const [hw, hd] = FP[n], y = Math.max(...heights(p.x, p.z, ry, hw, hd)), o = K.makeStruct(n); if (!o) return null; o.position.set(p.x, y, p.z); o.rotation.y = ry; host.g.add(o); host.cols.push(...K.structCols(n, p.x, y, p.z, ry)); host.keep.push({ x: p.x, z: p.z, r: Math.hypot(hw, hd) + 1, nocol: true }); return o; };
     const spawn = { g: new T.Group(), cols: [], keep: [] };
@@ -36,7 +36,7 @@
     const ca = 2.6 + R() * 0.5; p = ang(ca, 120); p = nearestDry(p.x, p.z, 26); L.cabins = []; spawn.cols.length = 0;
     for (let i = 0; i < 3; i++) { const ry = 0.3 + i * 0.2, q = flatNear('cabin', p.x + (i - 1) * 16, p.z + (i % 2) * 9, ry, 60); if (q) L.cabins.push(struct('cabin', q, ry, spawn)); }
     const extra = [['tavern', 70, 150, 0.6], ['barn', 150, 110, -0.9], ['chapel', -90, 90, 0.4], ['watchtower', 40, -170, 0], ['market', -40, 70, 0.2], ['circle', 120, -90, 0]];
-    extra.forEach(([n, x, z, ry]) => { const q = flatNear(n, x, z, ry, 90); if (q) struct(n, q, ry, spawn); });
+    extra.forEach(([n, x, z, ry]) => { const q = flatNear(n, x, z, ry, 150); if (q) struct(n, q, ry, spawn); });
     const fp = nearestDry(p.x + 4, p.z - 11, 4); L.fire = place(K.makeCampfire(), fp.x, fp.z, 0, 0); keep.push({ x: fp.x, z: fp.z, r: 3 }); ticks.push((t) => L.fire.userData.tick(t, W.mood.night));
     p = nearestDry(wd.peakC.x * 0.62, wd.peakC.z * 0.62, 9); L.ruins = place(K.makeRuins(), p.x, p.z, 0.8, 0.4); keep.push({ ...p, r: 9 });
     keep.push(...spawn.keep);

@@ -579,7 +579,7 @@
       if (c.hx === undefined) { const ddx = nx - c.x; if (ddx > 4 || ddx < -4) continue; const ddz = nz - c.z, d = Math.hypot(ddx, ddz), m = c.r + P.radius; if (d < m && d > 1e-4) { nx = c.x + (ddx / d) * m; nz = c.z + (ddz / d) * m; } continue; }
       const rx = nx - c.x, rz = nz - c.z; if (Math.abs(rx) + Math.abs(rz) > c.R + 2) continue;
       const u = rx * c.cs + rz * c.sn, v = -rx * c.sn + rz * c.cs;
-      if (c.y !== undefined) { if (Math.abs(u) < c.hx && Math.abs(v) < c.hz && b.y >= c.y - 0.75) fy = Math.max(fy, c.y); continue; }
+      if (c.y !== undefined) { if (Math.abs(u) < c.hx && Math.abs(v) < c.hz && b.y >= c.y - 1.0) fy = Math.max(fy, c.y); continue; }
       const ex = c.hx + P.radius, ez = c.hz + P.radius;
       if (Math.abs(u) < ex && Math.abs(v) < ez && b.y < c.top) { let pu = u, pv = v; if (ex - Math.abs(u) < ez - Math.abs(v)) pu = Math.sign(u || 1) * ex; else pv = Math.sign(v || 1) * ez; nx = c.x + pu * c.cs - pv * c.sn; nz = c.z + pu * c.sn + pv * c.cs; }
     }
