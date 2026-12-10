@@ -101,7 +101,7 @@ body.room{height:100vh;overflow:hidden;display:flex;flex-direction:column}
   .tools button{width:34px;height:34px;flex:none}.tools svg{width:19px;height:19px}.tools hr{display:none}
   .swatches{bottom:8px;left:8px;right:8px;transform:none;justify-content:center;gap:10px;padding:6px}
   .zoom{bottom:auto;top:8px;right:8px}.status{display:none}
-  .rbar{gap:6px;padding:0 8px;overflow:hidden}.rbar .wordmark{font-size:0;gap:0}.rbar .wordmark i{margin:0}.mtabs{min-width:0;overflow-x:auto;flex:1}.mtabs button{white-space:nowrap;padding:8px 7px;font-size:13px}.who{flex:none}
+  .rbar{gap:6px;padding:0 8px;overflow:hidden}.rbar .wordmark{font-size:0;gap:0}.rbar .wordmark i{margin:0}.mtabs{min-width:0;overflow-x:auto;flex:1;scrollbar-width:none}.mtabs::-webkit-scrollbar{display:none}.mtabs button{white-space:nowrap;padding:8px 7px;font-size:13px}.who{flex:none}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
