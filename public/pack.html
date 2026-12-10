@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Break room design pack | Quorum</title>
+<meta name="description" content="The world, characters, physics and drop system for the Quorum break room.">
+<meta name="robots" content="noindex">
+<link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/pack.css">
+<script src="/vendor/three.min.js" defer></script>
+<script src="/kit.js" defer></script>
+<script src="/world.js" defer></script>
+<script src="/pack.js" defer></script>
+</head>
+<body class="pack">
+<header class="bar">
+  <a class="wordmark" href="/"><i></i>Quorum</a>
+  <nav><a href="#world">World</a><a href="#people">People</a><a href="#props">Props</a><a href="#motion">Motion</a><a href="#drops">Drops</a></nav>
+</header>
+
+<section class="phero">
+  <canvas class="pv" id="cvWorld" aria-label="Rotating view of the Lowland world"></canvas>
+  <div class="ptext">
+    <h1>Lowland</h1>
+    <p class="lead">The break room is a 640 metre open world every room shares. Walk it, run it, swim it, and race your team to whatever falls from the sky.</p>
+    <div class="row" id="mood" role="group" aria-label="Time of day"><button class="btn sm" data-m="golden">Golden hour</button><button class="btn alt sm" data-m="dusk">Dusk</button><button class="btn alt sm" data-m="night">Night</button></div>
+    <p class="note">Drag to look around. Everything you see is generated in the browser, nothing is downloaded art.</p>
+  </div>
+</section>
+
+<section class="psec" id="world">
+  <h2 class="big">One world, six biomes.</h2>
+  <p class="lead dark">Each room grows its own Lowland from its room code, so the hills and the lake sit in a different place for every team, and the same place for everyone inside it.</p>
+  <div class="biomes" id="biomes"></div>
+  <dl class="facts">
+    <div><dt>Size</dt><dd>640 by 640 metres, 290 metre play radius, fenced by mountains and sea.</dd></div>
+    <div><dt>Landmarks</dt><dd>The Commons monument at the centre, a lighthouse on the lake shore, a windmill on the meadow, a cabin camp with a fire, mountain ruins. They exist so you can say where you are.</dd></div>
+    <div><dt>Light</dt><dd>Three moods that cycle: golden hour, dusk with a lit campfire, and night with a swinging lighthouse beam.</dd></div>
+    <div><dt>Look</dt><dd>Painted low-poly shapes, three step toon light, ink outlines, warm fog. Cobalt and lime from Quorum appear in the sky, the monument and every reward.</dd></div>
+  </dl>
+</section>
+
+<section class="psec dark" id="people">
+  <h2 class="big">Everybody gets a body.</h2>
+  <p class="lead">Pick a look once and it follows you into every room. Nine animations, eleven options, close to a million combinations.</p>
+  <div class="cust">
+    <canvas class="pv sq" id="cvAvatar" aria-label="Avatar preview"></canvas>
+    <div class="ctl" id="ctl"></div>
+  </div>
+  <div class="anims" id="anims" role="group" aria-label="Animation"></div>
+  <canvas class="pv wide" id="cvLine" aria-label="A crowd of avatars"></canvas>
+</section>
+
+<section class="psec" id="props">
+  <h2 class="big">Props and places.</h2>
+  <p class="lead dark">Every asset below is built from code with the same toon material and outline, so nothing looks pasted in.</p>
+  <div class="props">
+    <canvas class="pv sq" id="cvProp" aria-label="Prop preview"></canvas>
+    <div class="plist" id="plist"></div>
+  </div>
+</section>
+
+<section class="psec blue" id="motion">
+  <h2 class="big">How it moves.</h2>
+  <p class="lead">Fast to start, easy to stop, forgiving at the edges. These numbers are what the game will use.</p>
+  <div class="phys">
+    <table class="tbl" id="phys"></table>
+    <div class="arc">
+      <canvas id="cvArc" width="640" height="320" aria-label="Jump arc"></canvas>
+      <label>Jump speed <input type="range" id="rJump" min="6" max="13" step="0.1" value="9.2"><output id="oJump"></output></label>
+      <label>Gravity <input type="range" id="rGrav" min="14" max="36" step="1" value="24"><output id="oGrav"></output></label>
+      <p id="arcOut" class="mono"></p>
+    </div>
+  </div>
+</section>
+
+<section class="psec" id="drops">
+  <h2 class="big">The drop.</h2>
+  <p class="lead dark">Every ninety seconds something falls. Everybody gets the same warning and the same chance.</p>
+  <ol class="tl" id="tl"></ol>
+  <div class="hud">
+    <figure class="hm mini"><div class="mm"><i class="d me"></i><i class="d t1"></i><i class="d t2"></i><i class="d star"></i><i class="ring"></i></div><figcaption>Minimap. Your dot, teammates, and the drop pulsing in lime.</figcaption></figure>
+    <figure class="hm comp"><div class="cp"><i class="arrow"></i><b>212 m</b></div><figcaption>Compass. Points at the drop and counts down the distance.</figcaption></figure>
+    <figure class="hm ban"><div class="bn"><b>Supply drop incoming</b><span>Lands in 12 seconds, north east of the lighthouse</span></div><figcaption>Warning banner with the place named by the nearest landmark.</figcaption></figure>
+    <figure class="hm score"><ul class="sb"><li><b>Mia</b><span>14</span></li><li class="you"><b>You</b><span>11</span></li><li><b>Sam</b><span>9</span></li></ul><figcaption>Scoreboard. Coins this session.</figcaption></figure>
+  </div>
+</section>
+
+<section class="psec dark" id="build">
+  <h2 class="big">What gets built.</h2>
+  <p class="lead">Once you approve this pack the break room becomes the world above, with these cuts for phones: shorter view distance, fewer trees, softer shadows.</p>
+  <ul class="plan">
+    <li>The world, sky, water and landmarks generated from the room code.</li>
+    <li>Your avatar, saved to your profile, with the editor you just used.</li>
+    <li>Walking, running, swimming, jumping, emotes, all synced to the room.</li>
+    <li>The drop system, minimap, compass and scoreboard.</li>
+    <li>Thumb stick and drag to look on phones.</li>
+  </ul>
+</section>
+<footer>Quorum design pack for the break room. Not linked from the product.</footer>
+</body>
+</html>
