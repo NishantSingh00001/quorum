@@ -12,6 +12,7 @@
 <script src="/db.js" defer></script>
 <script src="/code.js"></script>
 <script src="/decide.js"></script>
+<script src="/game.js"></script>
 <script src="/room.js" defer></script>
 </head>
 <body class="room">
@@ -23,7 +24,7 @@
     <button role="tab" data-tab="canvas" aria-selected="true">Canvas</button>
     <button role="tab" data-tab="code" aria-selected="false">Code</button>
     <button role="tab" data-tab="decide" aria-selected="false">Decide</button>
-    <button role="tab" disabled title="In build">Break room</button>
+    <button role="tab" data-tab="break" aria-selected="false">Break room</button>
   </div>
   <div class="who" id="who" aria-label="People in this room"></div>
 </header>
@@ -37,6 +38,7 @@
   </form>
   <div class="polls" id="polls"></div>
 </section>
+<section class="breakview" id="breakView" hidden><canvas id="arena"></canvas><pre class="scores" id="scores" aria-label="Scores"></pre><p class="hint">Move with WASD or arrow keys, or press and drag. Grab the lime coin before anyone else.</p></section>
 <div class="stagewrap" id="wrap">
   <canvas id="board"></canvas>
   <div class="tools" id="tools" role="toolbar" aria-label="Tools"></div>

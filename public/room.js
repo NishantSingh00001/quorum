@@ -330,6 +330,7 @@
   });
   addEventListener('keyup', (e) => { if (e.code === 'Space') space = false; });
   addEventListener('beforeunload', () => { sb.removeChannel(ch); });
+  window.initGame({ sb, room, user, prof: { name: prof.name, color: prof.color || COLORS[0] } });
   window.initDecide({ sb, room, user, toast });
   window.initCode({ sb, ch, room, user, prof, toast, peerColor: (u) => { const p = peers.get(u) || {}; return { name: p.name || 'Guest', color: p.color || '#59c3ff' }; } });
 })();

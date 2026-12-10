@@ -104,7 +104,11 @@ body.room{height:100vh;overflow:hidden;display:flex;flex-direction:column}
   .rbar{gap:6px;padding:0 8px;overflow:hidden}.rbar .wordmark{font-size:0;gap:0}.rbar .wordmark i{margin:0}.mtabs{min-width:0;overflow-x:auto;flex:1;scrollbar-width:none}.mtabs::-webkit-scrollbar{display:none}.mtabs button{white-space:nowrap;padding:8px 7px;font-size:13px}.who{flex:none}
 }
 body.room{display:flex;flex-direction:column;height:100vh;height:100dvh}
-.codeview[hidden],.stagewrap[hidden],.decideview[hidden]{display:none}
+.codeview[hidden],.stagewrap[hidden],.decideview[hidden],.breakview[hidden]{display:none}
+.breakview{position:relative;flex:1;min-height:0;display:grid;place-items:center;background:var(--k);overflow:hidden}
+.breakview canvas{display:block;border:1px solid var(--k3);border-radius:8px;touch-action:none;max-width:100%}
+.scores{position:absolute;left:16px;top:14px;margin:0;font:700 14px/1.6 "JetBrains Mono",monospace;color:var(--w);pointer-events:none;text-shadow:0 1px 0 var(--k)}
+.hint{position:absolute;bottom:12px;left:0;right:0;text-align:center;color:var(--g);font-size:13px;margin:0;padding:0 16px;pointer-events:none}
 .decideview{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:28px;padding:28px var(--pad);align-items:start;background:var(--k)}
 .pform{display:grid;gap:14px;background:var(--k2);border:1px solid var(--k3);border-radius:8px;padding:22px}
 .pform h2{font-size:22px;font-weight:800}

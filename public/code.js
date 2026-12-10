@@ -1,6 +1,6 @@
 window.initCode = ({ sb, ch, room, user, prof, toast, peerColor }) => {
   const $ = (id) => document.getElementById(id);
-  const view = $('codeView'), dview = $('decideView'), ta = $('src'), gut = $('gut'), carets = $('carets'), tabs = document.querySelectorAll('.mtabs button');
+  const view = $('codeView'), dview = $('decideView'), bview = $('breakView'), ta = $('src'), gut = $('gut'), carets = $('carets'), tabs = document.querySelectorAll('.mtabs button');
   const MAX = 60000;
   let text = '', lastEdit = 0, saveT = 0, syncT = 0, loaded = false;
   const others = new Map();
@@ -11,7 +11,7 @@ window.initCode = ({ sb, ch, room, user, prof, toast, peerColor }) => {
     if (!name) return;
     tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
     $('wrap').hidden = name !== 'canvas';
-    view.hidden = name !== 'code'; dview.hidden = name !== 'decide';
+    view.hidden = name !== 'code'; dview.hidden = name !== 'decide'; bview.hidden = name !== 'break'; window.gameShow(name === 'break');
     if (name === 'canvas') dispatchEvent(new Event('resize'));
     if (name === 'code') { measure(); ta.focus(); paint(); }
   }
