@@ -16,3 +16,17 @@ Run on 2026-12-10 with `warden .`: no findings across the five vibe-code checks.
 - **Two-account attack pass on the new tabs (2026-12-11, live):** a second guest in the room could not delete or close another user's poll (0 rows) and could not insert a vote as another user id (blocked). Code edits, polls and votes synced between both accounts. Break room ties resolve to a single winner.
 - **Light load pass:** 60 parallel reads plus 40 parallel inserts from one browser: 0 errors, p50 609 ms, p95 2.5 s (browser to Supabase ap-south-1, one connection). Test rows were deleted.
 - **Supabase advisors:** remaining warnings are the intentional executable functions (`create_room`, `join_room`, `is_member`), anonymous sign-ins being allowed (guests are by design, every policy still requires `is_member`), and leaked-password protection being off. The last one is an Auth dashboard toggle the owner can enable.
+
+## Vulnerability review 2026-12-11
+
+Findings fixed in migrations `quorum_hardening_1` and `quorum_join_throttle_fix`:
+
+- **Realtime channels were public (high).** Anyone who learned a room id could join its channels and inject code edits, cursors or game moves. All three channels are now private and `realtime.messages` policies require `is_member(room)` to receive or send. Verified live: a non-member got `CHANNEL_ERROR` on the private channel and received nothing.
+- **Invite code brute force (high).** `join_room` had no attempt limit and codes were 6 hex characters. Failed attempts are now recorded and a user is blocked after 8 wrong codes in 10 minutes (verified live: attempts 9 and 10 were refused). New rooms get 10 character codes. Existing 6 character codes still work.
+- **Profile enumeration (medium).** Any signed-in user could list every profile. Profiles are now visible only to yourself and people who share a room with you (verified: a fresh guest saw 1 profile, its own).
+- **Column tampering (medium).** Members could rewrite `created_by` or `room_id` on canvas items, and a poll creator could change a poll's question or options after votes came in. Triggers now lock those columns.
+- **Headers (low).** Added Permissions-Policy, Cross-Origin-Opener-Policy and HSTS.
+
+Checked and clean: no `innerHTML`, `eval` or `document.write` anywhere in app code; the `next` redirect parameter is validated; the CSP allows only same-origin scripts and styles; no secrets in the repo (gitleaks green).
+
+Open items for the owner (cannot be changed through the API): enable leaked-password protection in Supabase Auth, and in Supabase Realtime settings turn off "Allow public access" so every channel must be private. Guest sign-ins can be created in bulk by an attacker, so keep Supabase's anonymous sign-in rate limit (default per IP) and consider enabling CAPTCHA in Auth settings before a wide launch.
