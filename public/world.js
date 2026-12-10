@@ -15,6 +15,8 @@
     W.clouds = K.makeClouds(R); W.group.add(W.clouds);
     const L = (W.landmarks = {}), keep = [], ticks = []; W.land = new T.Group(); W.group.add(W.land);
     const place = (obj, x, z, ry = 0, sink = 0.3) => { obj.position.set(x, wd.height(x, z) - sink, z); obj.rotation.y = ry; W.land.add(obj); return obj; };
+    const dryAt = (x, z, r) => { if (wd.height(x, z) < K.WORLD.water + 1.4) return false; for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; if (wd.height(x + Math.cos(a) * r, z + Math.sin(a) * r) < K.WORLD.water + 0.9) return false; } return true; };
+    const nearestDry = (x, z, r) => { if (dryAt(x, z, r)) return { x, z }; for (let s = 4; s < 160; s += 4) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, px = x + Math.cos(a) * s, pz = z + Math.sin(a) * s; if (dryAt(px, pz, r)) return { x: px, z: pz }; } return { x, z }; };
     const buildLandmarks = () => {
     while (W.land.children.length) W.land.remove(W.land.children[0]); keep.length = 0; ticks.length = 0; const R = K.rngOf(seed ^ 0xabc);
     L.monument = place(K.makeMonument(), 0, 0); keep.push({ x: 0, z: 0, r: 14 });
@@ -25,11 +27,11 @@
     for (let i = 0; i < 220 && !dry(sx, sz); i++) { sx += dir.x * 2; sz += dir.y * 2; }
     L.lighthouse = place(K.makeLighthouse(), sx, sz, 0, 0.4); keep.push({ x: sx, z: sz, r: 9 }); ticks.push((t) => L.lighthouse.userData.tick(t));
     const ang = (a, d) => ({ x: Math.cos(a) * d, z: Math.sin(a) * d });
-    let p = ang(0.5 + R(), 95); L.windmill = place(K.makeWindmill(), p.x, p.z, -0.4); keep.push({ ...p, r: 8 }); ticks.push((t) => L.windmill.userData.tick(t));
-    const ca = 2.6 + R() * 0.5; p = ang(ca, 120); L.cabins = [];
+    let p = ang(0.5 + R(), 95); p = nearestDry(p.x, p.z, 8); L.windmill = place(K.makeWindmill(), p.x, p.z, -0.4); keep.push({ ...p, r: 8 }); ticks.push((t) => L.windmill.userData.tick(t));
+    const ca = 2.6 + R() * 0.5; p = ang(ca, 120); p = nearestDry(p.x, p.z, 26); L.cabins = [];
     for (let i = 0; i < 3; i++) { const q = { x: p.x + (i - 1) * 16 + R() * 3, z: p.z + (i % 2) * 9 }; const c = place(K.makeCabin([K.PAL.coral, K.PAL.cobalt, K.PAL.sun][i]), q.x, q.z, 0.3 + i * 0.2); L.cabins.push(c); keep.push({ ...q, r: 6.5 }); }
-    L.fire = place(K.makeCampfire(), p.x + 4, p.z - 11, 0, 0); keep.push({ x: p.x + 4, z: p.z - 11, r: 3 }); ticks.push((t) => L.fire.userData.tick(t, W.mood.night));
-    p = { x: wd.peakC.x * 0.62, z: wd.peakC.z * 0.62 }; L.ruins = place(K.makeRuins(), p.x, p.z, 0.8, 0.4); keep.push({ ...p, r: 9 });
+    const fp = nearestDry(p.x + 4, p.z - 11, 4); L.fire = place(K.makeCampfire(), fp.x, fp.z, 0, 0); keep.push({ x: fp.x, z: fp.z, r: 3 }); ticks.push((t) => L.fire.userData.tick(t, W.mood.night));
+    p = nearestDry(wd.peakC.x * 0.62, wd.peakC.z * 0.62, 9); L.ruins = place(K.makeRuins(), p.x, p.z, 0.8, 0.4); keep.push({ ...p, r: 9 });
     };
     buildLandmarks();
     /* lighthouse colliders etc */

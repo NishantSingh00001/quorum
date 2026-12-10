@@ -349,7 +349,7 @@
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aW; attribute float aS; varying vec4 vW; varying float vS; varying vec3 vWP;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = aW; vS = aS; vWP = position;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tG,tD,tR,tS,tN; varying vec4 vW; varying float vS; varying vec3 vWP;\nvec4 lay(sampler2D t, vec2 p, float s){ vec4 a=texture2D(t,p/s); vec4 b=texture2D(t,p/(s*0.29)+0.37); return mix(a,b,0.38); }')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tG,tD,tR,tS,tN; varying vec4 vW; varying float vS; varying vec3 vWP;\nvec4 lay(sampler2D t, vec2 p, float s){ vec4 a=texture2D(t,p/s); vec4 b=texture2D(t,p/(s*0.29)+0.37); return mix(a,b,0.30); }')
         .replace('#include <map_fragment>', `vec2 wp = vWP.xz;
           vec4 cg = lay(tG, wp, 7.0), cd = lay(tD, wp, 5.5), cr = lay(tR, wp, 9.0), cs = lay(tS, wp, 6.0), cn = lay(tN, wp, 8.0);
           vec4 ground = cg*vW.x + cd*vW.y + cr*vW.z + cs*vW.w;
@@ -359,7 +359,7 @@
           float rough = clamp(0.93*vW.x + 0.95*vW.y + 0.78*vW.z + 0.95*vW.w, 0.0, 1.0); rough = mix(rough, 0.6, vS);`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = rough;')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-          { vec2 dH = vec2(dFdx(hgt), dFdy(hgt)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 grad = sign(det) * (dH.x * r1 + dH.y * r2); normal = normalize(abs(det) * normal - 6.0 * grad); }`);
+          { vec2 dH = vec2(dFdx(hgt), dFdy(hgt)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 grad = sign(det) * (dH.x * r1 + dH.y * r2); normal = normalize(abs(det) * normal - 2.5 * grad); }`);
     };
     const m = new T.Mesh(geo, mat); m.receiveShadow = true; return m;
   }
