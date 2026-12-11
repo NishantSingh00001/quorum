@@ -552,7 +552,7 @@
   }
 
   /* ---------- physics ---------- */
-  const PHYS = { gravity: 9.81, walk: 1.5, run: 6.5, swim: 1.1, jump: 4.0, accelGround: 5.5, accelAir: 0.9, friction: 7, coyote: 0.1, buffer: 0.12, radius: 0.35, maxSlope: 0.37, stamina: 100, drain: 8, regen: 5, camDist: 4.2, fov: 58, snapHz: 15, interpDelay: 0.12, airDrag: 0.02, landStun: 6.5, waterDensity: 1000, bodyDensity: 985 };
+  const PHYS = { gravity: 9.81, walk: 4.2, run: 8.5, swim: 1.1, jump: 4.0, accelGround: 16, accelAir: 0.9, friction: 7, coyote: 0.1, buffer: 0.12, radius: 0.35, maxSlope: 0.37, stamina: 100, drain: 8, regen: 5, camDist: 4.2, fov: 58, snapHz: 15, interpDelay: 0.12, airDrag: 0.02, landStun: 6.5, waterDensity: 1000, bodyDensity: 985 };
   function makeBody(x, z, wd) { return { x, y: wd.height(x, z), z, vx: 0, vy: 0, vz: 0, grounded: true, swim: false, ry: 0, coyote: 0, buffer: 0, stamina: PHYS.stamina, run: false, speed: 0 }; }
   /* in: {mx,mz (world-space move vector, len<=1), jump (edge), sprint (held)} */
   function stepBody(b, inp, dt, wd, cols) {

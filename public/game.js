@@ -194,13 +194,13 @@ window.initGame = ({ sb, room, user, prof }) => {
     }
     /* me */
     const m = G.mine; m.g.position.set(body.x - o.x, body.y, body.z - o.z); m.g.rotation.y = body.ry;
-    m.h.pose(dt, { speed: Math.min(8.2, Math.hypot(body.vx, body.vz) * 3.1), air: body.grounded ? 0 : 1 });
+    m.h.pose(dt, { speed: Math.min(8.6, Math.hypot(body.vx, body.vz)), air: body.grounded ? 0 : 1 });
     /* others */
     others.forEach((p) => {
       if (p.x === undefined) return; 
       if (p.a && p.a.sig !== sigOf(p.ap)) { scene.remove(p.a.g); p.a = null; } if (!p.a) addAvatar(p);
       const k = 1 - Math.pow(0.001, dt); p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; p.z += (p.tz - p.z) * k; let d = p.tr - p.r; d = Math.atan2(Math.sin(d), Math.cos(d)); p.r += d * k;
-      p.a.g.position.set(p.x - o.x, p.y, p.z - o.z); p.a.g.rotation.y = p.r; p.a.h.pose(dt, { speed: p.sp * 3.1 > 8.2 ? 8.2 : p.sp * 3.1, air: p.air });
+      p.a.g.position.set(p.x - o.x, p.y, p.z - o.z); p.a.g.rotation.y = p.r; p.a.h.pose(dt, { speed: Math.min(8.6, p.sp), air: p.air });
     });
     /* camera */
     const cy = cam0.yaw, cp = cam0.pitch, hx = body.x - o.x, hz = body.z - o.z, hy = body.y + 1.5;
