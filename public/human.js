@@ -10,7 +10,7 @@
   const PARENT = { Hips: null, Spine: 'Hips', Chest: 'Spine', Neck: 'Chest', Head: 'Neck', ArmL: 'Chest', ForeL: 'ArmL', HandL: 'ForeL', ArmR: 'Chest', ForeR: 'ArmR', HandR: 'ForeR', ThighL: 'Hips', ShinL: 'ThighL', FootL: 'ShinL', ThighR: 'Hips', ShinR: 'ThighR', FootR: 'ShinR' };
   const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1);
   /* tuning, all exposed */
-  const CFG = { strideBase: 1.4, strideGain: 0.35, dutyBase: 0.64, dutyGain: 0.045, liftBase: 0.04, liftGain: 0.028, leanAccel: 0.055, leanSpeed: 0.022, leanMax: 0.5, hipsRate: 16, blendRate: 10 };
+  const CFG = { strideBase: 1.5, strideGain: 0.30, dutyBase: 0.64, dutyGain: 0.045, liftBase: 0.03, liftGain: 0.02, leanAccel: 0.055, leanSpeed: 0.022, leanMax: 0.5, hipsRate: 16, blendRate: 10 };
   const sat = (x, a, b) => Math.max(0, Math.min(1, (x - a) / (b - a)));
   const sm = (t) => t * t * (3 - 2 * t);
   const mix = (a, b, t) => a + (b - a) * t;
@@ -92,7 +92,7 @@
         const gdx = (gh(fx + 0.12, fz) - gh(fx - 0.12, fz)) / 0.24, gdz = (gh(fx, fz + 0.12) - gh(fx, fz - 0.12)) / 0.24;
         tilt.push(new T.Vector3(-gdx, 1, -gdz).normalize().lerp(Y, S.air).normalize());
         let pt = 0;
-        if (p < D) { pt = ft < 0.12 ? -0.4 * (1 - ft / 0.12) : ft > 0.72 ? 0.55 * sat(ft, 0.72, 1) : 0; } else { const w = (p - D) / (1 - D); pt = -0.3 * Math.sin(Math.PI * w) + 0.45 * (1 - sat(w, 0, 0.25)); }
+        if (p < D) { pt = ft < 0.12 ? -0.25 * (1 - ft / 0.12) : ft > 0.72 ? 0.3 * sat(ft, 0.72, 1) : 0; } else { const w = (p - D) / (1 - D); pt = -0.2 * Math.sin(Math.PI * w) + 0.3 * (1 - sat(w, 0, 0.25)); }
         pitch.push(mix(pt * S.gw, mix(0.5, -0.1, kd), S.air));
       }
       /* pelvis height from leg reach, minus crouch for jump prep and landing absorption */

@@ -553,7 +553,7 @@
 
   /* ---------- physics ---------- */
   /* all locomotion tuning lives here: metres, seconds, radians */
-  const PHYS = { gravity: 9.81, walk: 1.7, jog: 4.0, run: 7.4, swim: 1.1, jump: 3.15, jumpRunBoost: 1.12, prepStand: 0.15, prepRun: 0.09, accelGround: 7.5, accelSprint: 4.6, brake: 11, brakeSprint: 8.5, accelAir: 1.6, turnWalk: 11, turnSprint: 5.5, landMin: 0.1, landStun: 4.6, slopeSlow: 0.8, coyote: 0.1, buffer: 0.12, radius: 0.35, maxSlope: 0.37, stamina: 100, drain: 8, regen: 5, camDist: 4.2, fov: 58, snapHz: 15, interpDelay: 0.12, airDrag: 0.02, waterDensity: 1000, bodyDensity: 985 };
+  const PHYS = { gravity: 9.81, walk: 2.4, jog: 6.2, run: 10.5, swim: 1.1, jump: 3.15, jumpRunBoost: 1.12, prepStand: 0.15, prepRun: 0.09, accelGround: 11, accelSprint: 6.5, brake: 15, brakeSprint: 11, accelAir: 1.6, turnWalk: 11, turnSprint: 5.5, landMin: 0.1, landStun: 4.6, slopeSlow: 0.8, coyote: 0.1, buffer: 0.12, radius: 0.35, maxSlope: 0.37, stamina: 100, drain: 8, regen: 5, camDist: 4.2, fov: 58, snapHz: 15, interpDelay: 0.12, airDrag: 0.02, waterDensity: 1000, bodyDensity: 985 };
   function makeBody(x, z, wd) { return { x, y: wd.height(x, z), z, vx: 0, vy: 0, vz: 0, grounded: true, swim: false, ry: 0, coyote: 0, buffer: 0, stamina: PHYS.stamina, run: false, speed: 0, prep: 0, prepT: 0, landT: 9, landDur: 0.1, impact: 0, stumble: 0, yawRate: 0, ax: 0, az: 0, slope: 0, airSp: 0, jumpKind: 0, bump: 0 }; }
   /* in: {mx,mz (world move vector, len<=1), jump (edge), sprint (held), walk (held), face (optional camera yaw for backpedal)} */
   function stepBody(b, inp, dt, wd, cols) {
