@@ -580,8 +580,12 @@
       const rx = nx - c.x, rz = nz - c.z; if (Math.abs(rx) + Math.abs(rz) > c.R + 2) continue;
       const u = rx * c.cs + rz * c.sn, v = -rx * c.sn + rz * c.cs;
       if (c.y !== undefined) { if (Math.abs(u) < c.hx && Math.abs(v) < c.hz && b.y >= c.y - 1.0) fy = Math.max(fy, c.y); continue; }
-      const ex = c.hx + P.radius, ez = c.hz + P.radius;
-      if (Math.abs(u) < ex && Math.abs(v) < ez && b.y < c.top) { let pu = u, pv = v; if (ex - Math.abs(u) < ez - Math.abs(v)) pu = Math.sign(u || 1) * ex; else pv = Math.sign(v || 1) * ez; nx = c.x + pu * c.cs - pv * c.sn; nz = c.z + pu * c.sn + pv * c.cs; }
+      if (b.y >= c.top) continue;
+      const qx = clamp(u, -c.hx, c.hx), qz = clamp(v, -c.hz, c.hz), ox = u - qx, oz = v - qz, od = Math.hypot(ox, oz);
+      let pu, pv;
+      if (od > 1e-5) { if (od >= P.radius) continue; pu = qx + (ox / od) * P.radius; pv = qz + (oz / od) * P.radius; }
+      else { const ex = c.hx + P.radius, ez = c.hz + P.radius; pu = u; pv = v; if (ex - Math.abs(u) < ez - Math.abs(v)) pu = Math.sign(u || 1) * ex; else pv = Math.sign(v || 1) * ez; }
+      nx = c.x + pu * c.cs - pv * c.sn; nz = c.z + pu * c.sn + pv * c.cs;
     }
     b.x = nx; b.z = nz; b.y += b.vy * dt;
     const gy = fy > -99 ? fy : Math.max(wd.height(b.x, b.z), b.swim || inWater ? WORLD.water - 0.6 : -99);
