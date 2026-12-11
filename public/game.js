@@ -213,6 +213,7 @@ window.initGame = ({ sb, room, user, prof }) => {
     r.render(scene, cam);
   }
 
+  window.QGame = () => G;
   window.gameShow = (v) => {
     on = v; if (!v) { keys.clear(); return; }
     last = performance.now();
