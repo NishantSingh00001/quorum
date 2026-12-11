@@ -606,16 +606,17 @@
     g.scene.traverse((o) => { if (o.isMesh) { const ca = o.geometry.attributes.color; if (ca && !o.geometry.userData.lin) { for (let i = 0; i < ca.count; i++) ca.setXYZ(i, Math.pow(ca.getX(i), 2.2), Math.pow(ca.getY(i), 2.2), Math.pow(ca.getZ(i), 2.2)); o.geometry.userData.lin = 1; ca.needsUpdate = true; } o.material = propMat; o.castShadow = o.receiveShadow = true; } }); props[n] = g.scene; res();
   }, undefined, () => res()))));
   KK.man = {};
-  KK.loadManifests = () => Promise.all(['cabin', 'barn', 'chapel', 'tavern', 'watchtower', 'market', 'pier', 'circle'].map((n) => fetch('/models/' + n + '.json').then((r) => r.json()).then((j) => { KK.man[n] = j; }).catch(() => {})));
+  KK.loadManifests = () => Promise.all(['cabin', 'barn', 'chapel', 'tavern', 'watchtower', 'market', 'pier', 'circle', 'lighthouse', 'windmill'].map((n) => fetch('/models/' + n + '.json').then((r) => r.json()).then((j) => { KK.man[n] = j; }).catch(() => {})));
   KK.makeStruct = (n) => wrap(n);
   KK.structCols = (n, x, y, z, ry) => {
-    const m = KK.man[n]; if (!m) return []; const co = Math.cos(ry), si = Math.sin(ry), out = [], H = { cabin: 3.2, barn: 5, chapel: 5.4, tavern: 4, watchtower: 12, market: 2.6, pier: 0, circle: 2.6 }[n] || 3;
+    const m = KK.man[n]; if (!m) return []; const co = Math.cos(ry), si = Math.sin(ry), out = [], H = { lighthouse: 16, windmill: 9, cabin: 3.2, barn: 5, chapel: 5.4, tavern: 4, watchtower: 12, market: 2.6, pier: 0, circle: 2.6 }[n] || 3;
     const tp = (lx, lz) => [x + lx * co + lz * si, z - lx * si + lz * co];
     for (const w of m.walls) { const [cx, cz] = tp(w[0], w[1]), ph = w[4] - ry; out.push({ x: cx, z: cz, hx: w[2], hz: w[3], cs: Math.cos(ph), sn: Math.sin(ph), R: Math.hypot(w[2], w[3]), top: y + H }); }
     for (const f of m.floors) { const [cx, cz] = tp(f[0], f[1]), ph = f[4] - ry; out.push({ x: cx, z: cz, hx: f[2], hz: f[3], cs: Math.cos(ph), sn: Math.sin(ph), R: Math.hypot(f[2], f[3]), y: y + f[5] }); }
     for (const c of m.circles) { const [cx, cz] = tp(c[0], c[1]); out.push({ x: cx, z: cz, r: c[2] }); }
     return out;
   };
+  KK.structStash = (n, x, y, z, ry) => { const m = KK.man[n]; if (!m || !m.stash) return []; const co = Math.cos(ry), si = Math.sin(ry); return m.stash.map((s) => ({ x: x + s[0] * co + s[1] * si, z: z - s[0] * si + s[1] * co, y: y + s[2] })); };
   const gen = { makeRuins: 'ruins', makeBridge: 'bridge', makeCabin: 'cabin', makeCrate: 'crate', makeCoin: 'coin' };
   Object.entries(gen).forEach(([fn, n]) => { KK[fn] = (...a) => wrap(n) || old[fn](...a); });
   KK.makeLighthouse = () => {

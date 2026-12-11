@@ -20,20 +20,23 @@
     const heights = (x, z, ry, hw, hd) => { const co = Math.cos(ry), si = Math.sin(ry), hs = []; for (const [a, b] of [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd], [0, 0]]) hs.push(wd.height(x + a * co + b * si, z - a * si + b * co)); return hs; };
     const flatAt = (n, x, z, ry0) => { const [hw, hd] = FP[n]; for (let k = 0; k < 8; k++) { const ry = (ry0 || 0) + k * Math.PI / 4, hs = heights(x, z, ry, hw + 0.6, hd + 0.6), lo = Math.min(...hs), hi = Math.max(...hs); if (lo < K.WORLD.water + 1.0 || hi - lo > 1.6) continue; const co = Math.cos(ry), si = Math.sin(ry), dz = hd + 1.8; if (wd.height(x + dz * si, z + dz * co) >= hi - 0.85) return ry; } return null; };
     const flatNear = (n, x, z, ry, maxR) => { let r = flatAt(n, x, z, ry); if (r !== null) return { x, z, ry: r }; for (let s = 5; s < maxR; s += 5) for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, px = x + Math.cos(a) * s, pz = z + Math.sin(a) * s; r = flatAt(n, px, pz, ry); if (r !== null) return { x: px, z: pz, ry: r }; } return null; };
-    const struct = (n, p, ry, host) => { const [hw, hd] = FP[n], y = Math.max(...heights(p.x, p.z, ry, hw, hd)), o = K.makeStruct(n); if (!o) return null; o.position.set(p.x, y, p.z); o.rotation.y = ry; host.g.add(o); host.cols.push(...K.structCols(n, p.x, y, p.z, ry)); host.keep.push({ x: p.x, z: p.z, r: Math.hypot(hw, hd) + 1, nocol: true }); return o; };
+    const stashes = [];
+    const addStash = (host, n, x, y, z, ry) => { for (const s of K.structStash(n, x, y, z, ry)) { const c = K.makeCoin(); c.scale.setScalar(0.7); c.position.set(s.x, s.y + 0.55, s.z); host.g.add(c); const rec = { x: s.x, z: s.z, y: s.y, obj: c, got: false }; stashes.push(rec); (host.stash = host.stash || []).push(rec); host.ticks && host.ticks.push((t) => { if (!rec.got) { c.rotation.y = t * 1.6; c.position.y = s.y + 0.55 + Math.sin(t * 2) * 0.08; } }); } };
+    W.stashes = stashes;
+    const struct = (n, p, ry, host) => { const [hw, hd] = FP[n], y = Math.max(...heights(p.x, p.z, ry, hw, hd)), o = K.makeStruct(n); if (!o) return null; o.position.set(p.x, y, p.z); o.rotation.y = ry; host.g.add(o); host.cols.push(...K.structCols(n, p.x, y, p.z, ry)); host.keep.push({ x: p.x, z: p.z, r: Math.hypot(hw, hd) + 1, nocol: true }); addStash(host, n, p.x, y, p.z, ry); return o; };
     const spawn = { g: new T.Group(), cols: [], keep: [] };
     const buildLandmarks = () => {
-    while (W.land.children.length) W.land.remove(W.land.children[0]); keep.length = 0; spawn.keep.length = 0; spawn.g = new T.Group(); W.land.add(spawn.g); ticks.length = 0; const R = K.rngOf(seed ^ 0xabc);
+    while (W.land.children.length) W.land.remove(W.land.children[0]); keep.length = 0; spawn.keep.length = 0; spawn.cols.length = 0; stashes.length = 0; spawn.ticks = ticks; spawn.g = new T.Group(); W.land.add(spawn.g); ticks.length = 0; const R = K.rngOf(seed ^ 0xabc);
     L.monument = place(K.makeMonument(), 0, 0); keep.push({ x: 0, z: 0, r: 14 });
     ticks.push((t) => L.monument.userData.tick(t));
     /* lighthouse at the lake shore facing the commons */
     const dir = new T.Vector2(-wd.lakeC.x, -wd.lakeC.z).normalize(); let sx = wd.lakeC.x, sz = wd.lakeC.z;
     const dry = (x, z) => { for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; if (wd.height(x + Math.cos(a) * 6, z + Math.sin(a) * 6) < K.WORLD.water + 0.9) return false; } return wd.height(x, z) > K.WORLD.water + 1.6; };
     for (let i = 0; i < 220 && !dry(sx, sz); i++) { sx += dir.x * 2; sz += dir.y * 2; }
-    L.lighthouse = place(K.makeLighthouse(), sx, sz, 0, 0.4); keep.push({ x: sx, z: sz, r: 9 }); ticks.push((t) => L.lighthouse.userData.tick(t));
+    L.lighthouse = place(K.makeLighthouse(), sx, sz, 0, 0.4); keep.push({ x: sx, z: sz, r: 9, nocol: true }); { const y0 = wd.height(sx, sz) - 0.4; spawn.cols.push(...K.structCols('lighthouse', sx, y0, sz, 0)); addStash(spawn, 'lighthouse', sx, y0, sz, 0); } ticks.push((t) => L.lighthouse.userData.tick(t));
     const ang = (a, d) => ({ x: Math.cos(a) * d, z: Math.sin(a) * d });
-    let p = ang(0.5 + R(), 95); p = nearestDry(p.x, p.z, 8); L.windmill = place(K.makeWindmill(), p.x, p.z, -0.4); keep.push({ ...p, r: 8 }); ticks.push((t) => L.windmill.userData.tick(t));
-    const ca = 2.6 + R() * 0.5; p = ang(ca, 120); p = nearestDry(p.x, p.z, 26); L.cabins = []; spawn.cols.length = 0;
+    let p = ang(0.5 + R(), 95); p = nearestDry(p.x, p.z, 8); L.windmill = place(K.makeWindmill(), p.x, p.z, -0.4); keep.push({ ...p, r: 8, nocol: true }); { const y0 = wd.height(p.x, p.z) - 0.3; spawn.cols.push(...K.structCols('windmill', p.x, y0, p.z, -0.4)); addStash(spawn, 'windmill', p.x, y0, p.z, -0.4); } ticks.push((t) => L.windmill.userData.tick(t));
+    const ca = 2.6 + R() * 0.5; p = ang(ca, 120); p = nearestDry(p.x, p.z, 26); L.cabins = [];
     for (let i = 0; i < 3; i++) { const ry = 0.3 + i * 0.2, q = flatNear('cabin', p.x + (i - 1) * 16, p.z + (i % 2) * 9, ry, 60); if (q) L.cabins.push(struct('cabin', q, q.ry, spawn)); }
     const extra = [['tavern', 70, 150, 0.6], ['barn', 150, 110, -0.9], ['chapel', -90, 90, 0.4], ['watchtower', 40, -170, 0], ['market', -40, 70, 0.2], ['circle', 120, -90, 0]];
     extra.forEach(([n, x, z, ry]) => { const q = flatNear(n, x, z, ry, 150); if (q) struct(n, q, q.ry, spawn); });
@@ -55,8 +58,8 @@
       const n = 1 + (rr() < 0.55 ? 1 : 0);
       for (let q = 0; q < n; q++) {
         const TY = ['windmill', 'camp', 'ruins', 'lighthouse', 'barn', 'chapel', 'tavern', 'watchtower', 'market', 'circle', 'pier'], type = TY[(rr() * TY.length) | 0];
-        if (type === 'lighthouse') { const p = findSpot(rr, cx, cz, (x, z) => dryAt(x, z, 6) && shore(x, z)); if (p) { const o = at(K.makeLighthouse(), p, rr() * 6.28, 0.4); rec.ticks.push((t) => o.userData.tick(t)); rec.keep.push({ ...p, r: 9 }); } }
-        else if (type === 'windmill') { const p = findSpot(rr, cx, cz, (x, z) => dryAt(x, z, 8) && slopeOk(x, z, 3)); if (p) { const o = at(K.makeWindmill(), p, rr() * 6.28, 0.3); rec.ticks.push((t) => o.userData.tick(t)); rec.keep.push({ ...p, r: 8 }); } }
+        if (type === 'lighthouse') { const p = findSpot(rr, cx, cz, (x, z) => dryAt(x, z, 6) && shore(x, z)); if (p) { const ry = rr() * 6.28, o = at(K.makeLighthouse(), p, ry, 0.4), y0 = wd.height(p.x, p.z) - 0.4; rec.ticks.push((t) => o.userData.tick(t)); rec.keep.push({ ...p, r: 9, nocol: true }); rec.cols.push(...K.structCols('lighthouse', p.x, y0, p.z, ry)); addStash(rec, 'lighthouse', p.x, y0, p.z, ry); } }
+        else if (type === 'windmill') { const p = findSpot(rr, cx, cz, (x, z) => dryAt(x, z, 8) && slopeOk(x, z, 3)); if (p) { const ry = rr() * 6.28, o = at(K.makeWindmill(), p, ry, 0.3), y0 = wd.height(p.x, p.z) - 0.3; rec.ticks.push((t) => o.userData.tick(t)); rec.keep.push({ ...p, r: 8, nocol: true }); rec.cols.push(...K.structCols('windmill', p.x, y0, p.z, ry)); addStash(rec, 'windmill', p.x, y0, p.z, ry); } }
         else if (type === 'camp') { const p = findSpot(rr, cx, cz, (x, z) => dryAt(x, z, 22) && slopeOk(x, z, 3)); if (p) { const nc = 2 + ((rr() * 2) | 0); for (let c = 0; c < nc; c++) { const ry = 0.3 + c * 0.4, q2 = flatNear('cabin', p.x + (c - 1) * 16 + rr() * 3, p.z + (c % 2) * 9, ry, 30); if (q2) struct('cabin', q2, q2.ry, rec); } const f = { x: p.x + 4, z: p.z - 11 }; if (dryAt(f.x, f.z, 3)) { const o = at(K.makeCampfire(), f, 0, 0); rec.ticks.push((t) => o.userData.tick(t, W.mood.night)); rec.keep.push({ ...f, r: 3 }); } } }
         else if (type === 'pier') { const p = findSpot(rr, cx, cz, (x, z) => { const h = wd.height(x, z); return h > K.WORLD.water + 0.3 && h < K.WORLD.water + 1.6 && shore(x, z); }); if (p) { let a = null; for (let k = 0; k < 16 && !a; k++) { const ang2 = k / 16 * 6.283; if (wd.height(p.x - Math.sin(ang2) * 8, p.z - Math.cos(ang2) * 8) < K.WORLD.water - 0.4 && wd.height(p.x - Math.sin(ang2) * 14, p.z - Math.cos(ang2) * 14) < K.WORLD.water - 0.2) a = ang2; } if (a !== null) { const o = K.makeStruct('pier'); if (o) { o.position.set(p.x, K.WORLD.water + 0.5, p.z); o.rotation.y = a + Math.PI; rec.g.add(o); rec.cols.push(...K.structCols('pier', p.x, K.WORLD.water + 0.5, p.z, a + Math.PI)); rec.keep.push({ ...p, r: 3, nocol: true }); } } } }
         else if (FP[type]) { let ry = 0; const p = findSpot(rr, cx, cz, (x, z) => { const r = flatAt(type, x, z, 0); if (r === null) return false; ry = r; return true; }); if (p) struct(type, p, ry, rec); }
@@ -67,7 +70,7 @@
     const poiUpdate = (x, z) => {
       const pi = Math.floor(x / POI), pj = Math.floor(z / POI); let changed = false;
       for (let j = pj - 1; j <= pj + 1; j++) for (let i = pi - 1; i <= pi + 1; i++) { const key = i + ',' + j; if (!pois.has(key)) { pois.set(key, buildPoi(i, j)); changed = true; } }
-      pois.forEach((r, key) => { const [i, j] = key.split(',').map(Number); if (Math.abs(i - pi) > 2 || Math.abs(j - pj) > 2) { W.land.remove(r.g); pois.delete(key); changed = true; } });
+      pois.forEach((r, key) => { const [i, j] = key.split(',').map(Number); if (Math.abs(i - pi) > 2 || Math.abs(j - pj) > 2) { W.land.remove(r.g); pois.delete(key); changed = true; if (r.stash) r.stash.forEach((s) => { const k = stashes.indexOf(s); if (k >= 0) stashes.splice(k, 1); }); } });
       if (changed) { poiKeep.length = 0; pois.forEach((r) => poiKeep.push(...r.keep)); }
       return changed;
     };
