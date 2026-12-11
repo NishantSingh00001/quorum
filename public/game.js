@@ -92,13 +92,13 @@ window.initGame = ({ sb, room, user, prof }) => {
   cv.addEventListener('pointerdown', (e) => {
     cv.setPointerCapture(e.pointerId);
     if (e.pointerType === 'touch' && e.clientX - cv.getBoundingClientRect().left < cv.clientWidth * 0.45 && joy.id === null) { joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; joy.x = joy.z = 0; }
-    else if (look.id === null) { look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; }
+    else if (look.id === null) { look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; if (e.pointerType === 'mouse' && cv.requestPointerLock) { try { cv.requestPointerLock(); } catch (er) { /* ignore */ } } }
   });
   cv.addEventListener('pointermove', (e) => {
     if (e.pointerId === joy.id) { const dx = (e.clientX - joy.ox) / 50, dy = (e.clientY - joy.oy) / 50, l = Math.hypot(dx, dy) || 1, k = Math.min(1, l) / l; joy.x = dx * k; joy.z = dy * k; }
-    else if (e.pointerId === look.id && G) { G.cam0.yaw -= (e.clientX - look.x) * 0.006; G.cam0.pitch = Math.max(-0.1, Math.min(1.25, G.cam0.pitch + (e.clientY - look.y) * 0.005)); look.x = e.clientX; look.y = e.clientY; }
+    else if ((e.pointerId === look.id || document.pointerLockElement === cv) && G) { const dx = document.pointerLockElement === cv ? e.movementX : e.clientX - look.x, dy = document.pointerLockElement === cv ? e.movementY : e.clientY - look.y; G.cam0.yaw -= dx * 0.005; G.cam0.pitch = Math.max(-0.45, Math.min(1.45, G.cam0.pitch + dy * 0.004)); look.x = e.clientX; look.y = e.clientY; }
   });
-  const up = (e) => { if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.z = 0; } if (e.pointerId === look.id) look.id = null; };
+  const up = (e) => { if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.z = 0; } if (e.pointerId === look.id) { look.id = null; if (document.pointerLockElement === cv) document.exitPointerLock(); } };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', (e) => { if (G) { G.cam0.dist = Math.max(2.5, Math.min(12, G.cam0.dist + e.deltaY * 0.005)); e.preventDefault(); } }, { passive: false });
   $('gjump').addEventListener('pointerdown', (e) => { jumpEdge = true; e.preventDefault(); });
@@ -124,6 +124,7 @@ window.initGame = ({ sb, room, user, prof }) => {
     const { K, T, r, scene, cam, world, S, body, cam0 } = G, dt = Math.min(0.05, (t - last) / 1000); last = t; if (dt <= 0) return;
     if (!G.mine) setMine();
     const f = (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - joy.z, s = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0) + joy.x;
+    cam0.yaw += ((keys.has('q') ? 1 : 0) - (keys.has('e') ? 1 : 0)) * 2.2 * dt;
     const fx = -Math.sin(cam0.yaw), fz = -Math.cos(cam0.yaw), rx = -fz, rz = fx;
     let mx = fx * f + rx * s, mz = fz * f + rz * s; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
     if (t - lastCols > 250) { lastCols = t; cols = world.colliders.concat(world.landCols()); }
