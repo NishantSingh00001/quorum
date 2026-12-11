@@ -87,7 +87,7 @@ window.initGame = ({ sb, room, user, prof }) => {
   /* input */
   const joy = { id: null, x: 0, z: 0, ox: 0, oy: 0 }, look = { id: null, x: 0, y: 0 };
   let jumpEdge = false;
-  addEventListener('keydown', (e) => { if (!on) return; const k = e.key.toLowerCase(); if (e.target.closest && e.target.closest('input,textarea')) return; if (k === ' ') { jumpEdge = true; e.preventDefault(); } if ('wasdqe'.includes(k) && k.length === 1 || k.startsWith('arrow') || k === 'shift') { keys.add(k); e.preventDefault(); } });
+  addEventListener('keydown', (e) => { if (!on) return; const k = e.key.toLowerCase(); if (e.target.closest && e.target.closest('input,textarea')) return; if (k === ' ') { jumpEdge = true; e.preventDefault(); } if ('wasdqex'.includes(k) && k.length === 1 || k.startsWith('arrow') || k === 'shift') { keys.add(k); e.preventDefault(); } });
   addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
   cv.addEventListener('pointerdown', (e) => {
     cv.setPointerCapture(e.pointerId);
@@ -117,6 +117,7 @@ window.initGame = ({ sb, room, user, prof }) => {
   pick.appendChild(grid); refresh();
   const tog = $('gtoggle'); tog.addEventListener('click', () => { pick.hidden = !pick.hidden; tog.setAttribute('aria-expanded', String(!pick.hidden)); });
 
+  const ghOf = (b, world, flat) => (lx, lz) => { if (flat) return 0; const c = Math.cos(b.ry), s = Math.sin(b.ry); return world.wd.height(b.x + lx * c + lz * s, b.z - lx * s + lz * c) - b.y; };
   const key = (x, z) => Math.round(x) + ':' + Math.round(z);
   function frame(t) {
     if (!on) return; requestAnimationFrame(frame);
@@ -128,7 +129,7 @@ window.initGame = ({ sb, room, user, prof }) => {
     const fx = -Math.sin(cam0.yaw), fz = -Math.cos(cam0.yaw), rx = -fz, rz = fx;
     let mx = fx * f + rx * s, mz = fz * f + rz * s; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
     if (t - lastCols > 250) { lastCols = t; cols = world.colliders.concat(world.landCols()); }
-    K.stepBody(body, { mx, mz, jump: jumpEdge, sprint: keys.has('shift') || Math.hypot(joy.x, joy.z) > 0.95 }, dt, world.wd, cols); jumpEdge = false;
+    K.stepBody(body, { mx, mz, jump: jumpEdge, sprint: keys.has('shift') || Math.hypot(joy.x, joy.z) > 0.95, walk: keys.has('x'), face: Math.atan2(fx, fz) }, dt, world.wd, cols); jumpEdge = false;
     world.follow(body.x, body.y, body.z); world.tick(t / 1000, dt);
     const o = S.origin;
     /* coins */
@@ -140,13 +141,13 @@ window.initGame = ({ sb, room, user, prof }) => {
     }
     /* me */
     const m = G.mine; m.g.position.set(body.x - o.x, body.y, body.z - o.z); m.g.rotation.y = body.ry;
-    m.h.pose(dt, { speed: Math.min(8.6, Math.hypot(body.vx, body.vz)), air: body.grounded ? 0 : 1 });
+    m.h.pose(dt, { vx: body.vx, vz: body.vz, ry: body.ry, ax: body.ax, az: body.az, yawRate: body.yawRate, grounded: body.grounded, vy: body.vy, prep: body.prep > 0 ? 1 - body.prep / body.prepT : 0, landT: body.landT, landDur: body.landDur, impact: body.impact, stumble: body.stumble, jumpKind: body.jumpKind, slope: body.slope, gh: ghOf(body, world, body.onFloor) });
     /* others */
     others.forEach((p) => {
       if (p.x === undefined) return; 
       if (p.a && p.a.sig !== sigOf(p.ap)) { scene.remove(p.a.g); p.a = null; } if (!p.a) addAvatar(p);
       const k = 1 - Math.pow(0.001, dt); p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; p.z += (p.tz - p.z) * k; let d = p.tr - p.r; d = Math.atan2(Math.sin(d), Math.cos(d)); p.r += d * k;
-      p.a.g.position.set(p.x - o.x, p.y, p.z - o.z); p.a.g.rotation.y = p.r; p.a.h.pose(dt, { speed: Math.min(8.6, p.sp), air: p.air });
+      p.a.g.position.set(p.x - o.x, p.y, p.z - o.z); p.a.g.rotation.y = p.r; { const sp = p.sp, vy = p.py === undefined ? 0 : (p.y - p.py) / Math.max(dt, 0.001); p.py = p.y; p.a.h.pose(dt, { vx: Math.sin(p.r) * sp, vz: Math.cos(p.r) * sp, ry: p.r, grounded: !p.air, vy, prep: 0, landT: 9, landDur: 0.1, jumpKind: sp > 4.5 ? 3 : sp > 1.2 ? 2 : 1, gh: ghOf({ x: p.x, y: p.y, z: p.z, ry: p.r }, world, false) }); }
     });
     /* camera */
     const cy = cam0.yaw, cp = cam0.pitch, hx = body.x - o.x, hz = body.z - o.z, hy = body.y + 1.5;
