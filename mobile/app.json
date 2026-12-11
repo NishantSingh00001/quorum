@@ -1,0 +1,1 @@
+{ "expo": { "name": "Quorum", "slug": "quorum", "version": "1.0.0", "orientation": "portrait", "userInterfaceStyle": "dark", "scheme": "quorum", "ios": { "bundleIdentifier": "app.quorum.mobile", "supportsTablet": true }, "android": { "package": "app.quorum.mobile" }, "web": { "bundler": "metro" } } }
