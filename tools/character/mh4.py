@@ -14,9 +14,10 @@ def paint(o,g):
     base=BASE.get(g) or BASE.get(g[:-1])
     col=(1,1,1) if (g in TINT and not PV) else base
     for pl in me.polygons:
-        n=pl.normal; k=0.88+0.12*max(0,n.z)+random.uniform(-0.03,0.03) if g!='skin' else 1.0
+        n=pl.normal; k=1.0 if g=='skin' else (0.88+0.12*max(0,n.z)+random.uniform(-0.03,0.03))
         c=pl.center
         for li in pl.loop_indices:
+            if g=='robe': k=0.88+0.12*max(0,me.vertices[me.loops[li].vertex_index].normal.z)
             cc=col
             if g=='skin':
                 # lips and cheeks: tint reddish near mouth/cheeks front of head
@@ -45,5 +46,5 @@ bpy.ops.object.select_all(action='DESELECT')
 for o in out+[arm]: o.select_set(True)
 bpy.context.view_layer.objects.active=arm
 fn='/tmp/bl/mh_pv.glb' if PV else '/tmp/bl/human.glb'
-bpy.ops.export_scene.gltf(filepath=fn,export_format='GLB',use_selection=True,export_attributes=True,export_vertex_color='ACTIVE',export_materials='NONE',export_skins=True,export_animations=False,export_apply=False)
+bpy.ops.export_scene.gltf(filepath=fn,export_format='GLB',use_selection=True,export_attributes=False,export_texcoords=False,export_normals=True,export_vertex_color='ACTIVE',export_materials='NONE',export_skins=True,export_animations=False,export_apply=False)
 print('tris',sum(len(o.data.polygons) for o in out),[o.name for o in out])

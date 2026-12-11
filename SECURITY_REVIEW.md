@@ -30,3 +30,9 @@ Findings fixed in migrations `quorum_hardening_1` and `quorum_join_throttle_fix`
 Checked and clean: no `innerHTML`, `eval` or `document.write` anywhere in app code; the `next` redirect parameter is validated; the CSP allows only same-origin scripts and styles; no secrets in the repo (gitleaks green).
 
 Open items for the owner (cannot be changed through the API): enable leaked-password protection in Supabase Auth, and in Supabase Realtime settings turn off "Allow public access" so every channel must be private. Guest sign-ins can be created in bulk by an attacker, so keep Supabase's anonymous sign-in rate limit (default per IP) and consider enabling CAPTCHA in Auth settings before a wide launch.
+
+## Break room character and movement update 2026-12-11
+
+- New character model (CC0 MakeHuman base mesh plus Blender-built garments) is a static GLB; no new endpoints, uploads or secrets. Swimming, speed and gait changes are client-side only; the Break room still uses the private broadcast channel `game:<room id>` and stores nothing.
+- `node warden/bin/warden.js .` on the repo: 45 files, no findings.
+- Not verified: two simultaneous players on the new model, touch controls and phone performance.
