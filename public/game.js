@@ -125,7 +125,7 @@ window.initGame = ({ sb, room, user, prof }) => {
     if (!G.mine) setMine();
     const f = (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - joy.z, s = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0) + joy.x;
     const fx = -Math.sin(cam0.yaw), fz = -Math.cos(cam0.yaw), rx = -fz, rz = fx;
-    let mx = fx * f + rx * s * -1, mz = fz * f + rz * s * -1; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
+    let mx = fx * f + rx * s, mz = fz * f + rz * s; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
     if (t - lastCols > 250) { lastCols = t; cols = world.colliders.concat(world.landCols()); }
     K.stepBody(body, { mx, mz, jump: jumpEdge, sprint: keys.has('shift') || Math.hypot(joy.x, joy.z) > 0.95 }, dt, world.wd, cols); jumpEdge = false;
     world.follow(body.x, body.y, body.z); world.tick(t / 1000, dt);
