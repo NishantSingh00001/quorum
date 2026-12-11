@@ -73,7 +73,9 @@ window.initGame = ({ sb, room, user, prof }) => {
     let box = null; h.root.traverse((o) => { if (o.isSkinnedMesh) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; box = box ? box.union(b) : b.clone(); } });
     if (!box) box = new T.Box3().setFromObject(h.root);
     h.root.traverse((o) => { if (o.isMesh) { o.material = tintMat(o.material, ap, box); o.frustumCulled = false; } });
-    h.root.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(h.root), s = 1.75 / Math.max(0.01, bb.max.y - bb.min.y);
+    h.root.updateMatrixWorld(true); const bb = new T.Box3(), tv = new T.Vector3();
+    h.root.traverse((o) => { if (o.isSkinnedMesh) { o.skeleton.update(); const ps = o.geometry.attributes.position, st = Math.max(1, ps.count / 4000 | 0); for (let i = 0; i < ps.count; i += st) { o.boneTransform ? o.boneTransform(i, tv) : tv.fromBufferAttribute(ps, i); tv.applyMatrix4(o.matrixWorld); bb.expandByPoint(tv); } } });
+    const s = 1.75 / Math.max(0.01, bb.max.y - bb.min.y);
     h.root.position.y = -bb.min.y; const av = new T.Group(); av.add(h.root); av.scale.setScalar(s);
     const acc = new T.Group(), NECK = 1.52, headG = new T.Group(), hair = mk(HAIRC[ap.hc], 0.9), add = (geo, mat, x, y, z) => { const o = new T.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; acc.add(o); return o; }, addH = (geo, mat, x, y, z) => { const o = new T.Mesh(geo, mat); o.position.set(x, y - NECK, z); o.castShadow = true; headG.add(o); return o; };
     headG.position.y = NECK; acc.add(headG);
