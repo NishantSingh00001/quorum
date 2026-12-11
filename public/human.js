@@ -29,10 +29,10 @@
       const swing = (0.55 + 0.45 * run) * mv, air = st.air;
       const armDown = 1.25;
       /* arms lowered from T-pose, swing counter to legs */
-      rot('LeftArm', 0, 0, -armDown + 0 - (air ? 0.9 : 0)); rot('RightArm', 0, 0, armDown + (air ? 0.9 : 0));
+      rot('LeftArm', 0, 0, armDown + (air ? 0.9 : 0)); rot('RightArm', 0, 0, -armDown - (air ? 0.9 : 0));
       b.LeftArm.quaternion.multiply(q.setFromEuler(e.set(s * 0.5 * swing, 0, 0)));
       b.RightArm.quaternion.multiply(q.setFromEuler(e.set(-s * 0.5 * swing, 0, 0)));
-      rot('LeftForeArm', 0, 0, -0.25 - run * 0.9 * mv); rot('RightForeArm', 0, 0, 0.25 + run * 0.9 * mv);
+      rot('LeftForeArm', 0, 0, 0.25 + run * 0.9 * mv); rot('RightForeArm', 0, 0, -0.25 - run * 0.9 * mv);
       rot('LeftUpLeg', 0, 0, 0); rot('RightUpLeg', 0, 0, 0);
       b.LeftUpLeg.quaternion.multiply(q.setFromEuler(e.set(-s * 0.75 * swing - air * 0.5, 0, 0)));
       b.RightUpLeg.quaternion.multiply(q.setFromEuler(e.set(s * 0.75 * swing - air * 0.2, 0, 0)));
