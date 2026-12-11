@@ -37,7 +37,7 @@
     });
     const Lt = LEG[0].a + LEG[0].b;
     const cur = {}, want = {}, q1 = new T.Quaternion(), q2 = new T.Quaternion(), e = new T.Euler();
-    const S = { ph: 0, s: 0, gw: 0, air: 0, lean: 0, roll: 0, mx: 0, mz: 1, hipY: P0.Hips.y, yaw: 0, arm: 0, lead: 0, t: 0, sway: 0, crouch: 0, flail: 0 };
+    const S = { ph: 0, s: 0, gw: 0, air: 0, lean: 0, roll: 0, mx: 0, mz: 1, hipY: P0.Hips.y, swm: 0, swt: 0, yaw: 0, arm: 0, lead: 0, t: 0, sway: 0, crouch: 0, flail: 0 };
     const V1 = new T.Vector3(), V2 = new T.Vector3(), V3 = new T.Vector3(), K = new T.Vector3(), H = new T.Vector3(), A = new T.Vector3();
     const rot = (n, x, y, z) => { e.set(x || 0, y || 0, z || 0, 'YXZ'); want[n] = want[n] ? want[n].setFromEuler(e) : new T.Quaternion().setFromEuler(e); };
     function apply() {
@@ -144,6 +144,20 @@
         want['Thigh' + lg.sd] = tq; want['Shin' + lg.sd] = sq;
         const fq = new T.Quaternion().setFromUnitVectors(Y, tilt[i]).multiply(q1.setFromAxisAngle(X, pitch[i]));
         want['Foot' + lg.sd] = fq;
+      }
+      /* swimming: prone crawl, flutter kick, alternating arm circles; blended over the land pose */
+      S.swm += ((st.swim ? 1 : 0) - S.swm) * Math.min(1, dt * 6);
+      if (S.swm > 0.002) {
+        const m = S.swm, th = 1.3; S.swt += dt * (3.2 + 1.4 * sp);
+        const qq = new T.Quaternion(), sr2 = (n, x, y, z) => { qq.setFromEuler(e.set(x, y || 0, z || 0, 'YXZ')); want[n] = (want[n] ? want[n].clone() : new T.Quaternion()).slerp(qq, m); };
+        const kick = Math.sin(S.swt * 2) * 0.35, ca = S.swt, bodyRoll = Math.sin(S.swt) * 0.12;
+        sr2('Hips', th, 0, bodyRoll); sr2('Spine', th + 0.05, 0, bodyRoll); sr2('Chest', th + 0.08, 0, bodyRoll * 1.4); sr2('Neck', th - 0.5); sr2('Head', 0.35);
+        sr2('ThighL', th + kick); sr2('ThighR', th - kick); sr2('ShinL', th + kick + 0.18 + Math.max(0, -kick) * 0.4); sr2('ShinR', th - kick + 0.18 + Math.max(0, kick) * 0.4);
+        sr2('FootL', th + 0.6 + kick * 0.4); sr2('FootR', th + 0.6 - kick * 0.4);
+        const aL = th - ca, aR = th - ca - Math.PI;
+        sr2('ArmL', aL, 0, -0.15); sr2('ForeL', aL - 0.25 * (1 + Math.sin(ca)), 0, -0.1); sr2('HandL', aL - 0.3, 0, -0.1);
+        sr2('ArmR', aR, 0, 0.15); sr2('ForeR', aR - 0.25 * (1 + Math.sin(ca + Math.PI)), 0, 0.1); sr2('HandR', aR - 0.3, 0, 0.1);
+        b.Hips.position.set(hips0.x, hips0.y + offY * (1 - m) - 0.02 * m, hips0.z);
       }
       apply();
     }

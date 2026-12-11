@@ -553,19 +553,20 @@
 
   /* ---------- physics ---------- */
   /* all locomotion tuning lives here: metres, seconds, radians */
-  const PHYS = { gravity: 9.81, walk: 2.4, jog: 6.2, run: 10.5, swim: 1.1, jump: 3.15, jumpRunBoost: 1.12, prepStand: 0.15, prepRun: 0.09, accelGround: 11, accelSprint: 6.5, brake: 15, brakeSprint: 11, accelAir: 1.6, turnWalk: 11, turnSprint: 5.5, landMin: 0.1, landStun: 4.6, slopeSlow: 0.8, coyote: 0.1, buffer: 0.12, radius: 0.35, maxSlope: 0.37, stamina: 100, drain: 8, regen: 5, camDist: 4.2, fov: 58, snapHz: 15, interpDelay: 0.12, airDrag: 0.02, waterDensity: 1000, bodyDensity: 985 };
+  const PHYS = { gravity: 9.81, walk: 2.4, jog: 6.2, run: 10.5, swim: 2.4, swimSprint: 3.6, swimDepth: 1.15, swimFloat: 0.95, jump: 3.15, jumpRunBoost: 1.12, prepStand: 0.15, prepRun: 0.09, accelGround: 11, accelSprint: 6.5, brake: 15, brakeSprint: 11, accelAir: 1.6, turnWalk: 11, turnSprint: 5.5, landMin: 0.1, landStun: 4.6, slopeSlow: 0.8, coyote: 0.1, buffer: 0.12, radius: 0.35, maxSlope: 0.37, stamina: 100, drain: 8, regen: 5, camDist: 4.2, fov: 58, snapHz: 15, interpDelay: 0.12, airDrag: 0.02, waterDensity: 1000, bodyDensity: 985 };
   function makeBody(x, z, wd) { return { x, y: wd.height(x, z), z, vx: 0, vy: 0, vz: 0, grounded: true, swim: false, ry: 0, coyote: 0, buffer: 0, stamina: PHYS.stamina, run: false, speed: 0, prep: 0, prepT: 0, landT: 9, landDur: 0.1, impact: 0, stumble: 0, yawRate: 0, ax: 0, az: 0, slope: 0, airSp: 0, jumpKind: 0, bump: 0 }; }
   /* in: {mx,mz (world move vector, len<=1), jump (edge), sprint (held), walk (held), face (optional camera yaw for backpedal)} */
   function stepBody(b, inp, dt, wd, cols) {
-    const P = PHYS, h0 = wd.height(b.x, b.z), inWater = h0 < WORLD.water - 0.35; b.swim = inWater && b.y < WORLD.water + 0.1;
+    const P = PHYS, h0 = wd.height(b.x, b.z), inWater = h0 < WORLD.water - 0.35, depth = WORLD.water - h0; b.swim = depth > P.swimDepth && b.y < WORLD.water + 0.1;
     const len = Math.min(1, Math.hypot(inp.mx || 0, inp.mz || 0)), dirx = len ? inp.mx / Math.hypot(inp.mx, inp.mz) : 0, dirz = len ? inp.mz / Math.hypot(inp.mx, inp.mz) : 0;
     if (b.grounded) b.run = !!(inp.sprint && b.stamina > 1 && len > 0.1 && !b.swim && b.prep <= 0);
     b.stamina = clamp(b.stamina + (b.run ? -P.drain : P.regen) * dt, 0, P.stamina);
     const landing = b.grounded && b.landT < b.landDur, prepping = b.prep > 0;
-    let top = b.swim ? P.swim : b.run ? P.run : (inp.walk || len < 0.4 ? P.walk : P.jog); top *= len;
+    let top = b.swim ? (inp.sprint ? P.swimSprint : P.swim) : b.run ? P.run : (inp.walk || len < 0.4 ? P.walk : P.jog); top *= len;
     /* slopes slow you down uphill, heavy landings and the jump crouch slow you further */
     const ahx = b.x + dirx * 0.6, ahz = b.z + dirz * 0.6; b.slope = len ? (wd.height(ahx, ahz) - h0) / 0.6 : 0;
     if (b.slope > 0) top *= 1 - clamp(b.slope, 0, 0.7) * P.slopeSlow; else if (b.slope < -0.25) top *= 1 - clamp(-b.slope - 0.25, 0, 0.5) * 0.3;
+    if (!b.swim && inWater) top *= 1 - 0.45 * clamp((depth - 0.2) / 0.9, 0, 1);
     if (landing) top *= 0.55; if (prepping) top *= 0.6; if (b.stumble > 0) top *= 0.5;
     const tx = dirx * top, tz = dirz * top, sp0 = Math.hypot(b.vx, b.vz), tsp = Math.hypot(tx, tz), ovx = b.vx, ovz = b.vz;
     const airborne = !b.grounded && !b.swim;
@@ -576,7 +577,7 @@
     if (airborne) { const s = Math.hypot(b.vx, b.vz), cap = Math.max(b.airSp, P.walk); if (s > cap) { b.vx *= cap / s; b.vz *= cap / s; } }
     /* jump: crouch, then an impulse from real physics; no re-jump until the landing is absorbed */
     b.coyote = b.grounded ? P.coyote : b.coyote - dt; b.buffer = inp.jump ? P.buffer : b.buffer - dt;
-    if (b.buffer > 0 && b.prep <= 0 && ((b.grounded && !landing) || b.swim)) { if (b.swim) { b.vy = P.jump * 0.6; b.grounded = false; b.buffer = 0; } else { b.prep = b.prepT = (sp0 > P.jog + 0.5 ? P.prepRun * 0.6 : sp0 > 1 ? P.prepRun : P.prepStand); b.buffer = 0; } }
+    if (b.buffer > 0 && b.prep <= 0 && ((b.grounded && !landing) || b.swim)) { if (b.swim) { b.buffer = 0; } else { b.prep = b.prepT = (sp0 > P.jog + 0.5 ? P.prepRun * 0.6 : sp0 > 1 ? P.prepRun : P.prepStand); b.buffer = 0; } }
     if (b.prep > 0) { b.prep -= dt; if (b.prep <= 0 && b.grounded) { const rs = Math.hypot(b.vx, b.vz); b.vy = P.jump * (rs > 1.5 ? P.jumpRunBoost : 1); b.grounded = false; b.coyote = 0; b.jumped = true; b.airSp = Math.max(rs, 0); b.jumpKind = rs > P.jog + 0.8 ? 3 : rs > 1.2 ? 2 : 1; b.prep = 0; } }
     b.vy -= P.gravity * dt * (b.swim ? 1 - P.waterDensity / P.bodyDensity : 1); if (b.swim) b.vy *= 1 - 3 * dt; else b.vy -= Math.sign(b.vy) * P.airDrag * b.vy * b.vy * dt;
     let nx = b.x + b.vx * dt, nz = b.z + b.vz * dt;
@@ -610,7 +611,7 @@
       if (!b.grounded) { const imp = Math.max(0, -b.vy); b.impact = imp; if (imp > P.landMin) { b.landed = imp; b.landT = 0; b.landDur = clamp(0.16 + imp * 0.045, 0.16, 0.6); const hs = Math.hypot(b.vx, b.vz); if (imp > P.landStun) { b.vx *= 0.5; b.vz *= 0.5; b.stumble = clamp((imp - P.landStun) * 0.35 + 0.35, 0.3, 1.1); b.landDur += 0.25; } else if (hs > P.jog) { b.vx *= 0.92; b.vz *= 0.92; } } }
       b.y = gy; b.vy = 0; b.grounded = true;
     } else if (b.y > gy + 0.06) b.grounded = false;
-    if (b.swim && b.y < WORLD.water - 0.35) { b.y = WORLD.water - 0.35; if (b.vy < 0) b.vy = 0; b.grounded = false; }
+    if (b.swim) { b.y += (WORLD.water - P.swimFloat + Math.sin(performance.now() * 0.003) * 0.03 - b.y) * Math.min(1, 6 * dt); b.vy = 0; b.grounded = false; }
     const sp = Math.hypot(b.vx, b.vz); b.speed = sp / P.jog; b.ax = (b.vx - ovx) / dt; b.az = (b.vz - ovz) / dt;
     /* facing: turn at a limited rate (slower when fast); backpedal keeps facing the camera */
     if (b.grounded || b.swim) {
