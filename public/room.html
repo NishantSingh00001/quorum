@@ -14,6 +14,7 @@
 <script src="/decide.js"></script>
 <script src="/game.js"></script>
 <script src="/room.js" defer></script>
+<script src="/voice.js" defer></script>
 </head>
 <body class="room">
 <header class="rbar">
@@ -39,6 +40,8 @@
   <div class="polls" id="polls"></div>
 </section>
 <section class="breakview" id="breakView" hidden><canvas id="arena"></canvas><pre class="scores" id="scores" aria-label="Scores"></pre><button class="btn sm alt gtoggle" id="gtoggle" type="button" aria-expanded="false" aria-controls="gpick">Customise</button><div class="gpick" id="gpick" hidden></div><button class="btn gjump" id="gjump" type="button" aria-label="Jump">Jump</button><p class="hint">WASD or arrows to move, Shift to run, Space to jump, click and drag to look around, Q and E to turn the camera, X to walk. Collect the spinning coins hidden in buildings and towers.</p></section>
+<button class="vmic" id="vmic" type="button" aria-pressed="false" aria-label="Voice commands" hidden>Mic</button>
+<div class="vsay" id="vsay" role="status" aria-live="polite"></div>
 <div class="stagewrap" id="wrap">
   <canvas id="board"></canvas>
   <div class="tools" id="tools" role="toolbar" aria-label="Tools"></div>

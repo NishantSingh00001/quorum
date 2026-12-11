@@ -61,6 +61,7 @@
     if (push) undo.push({ t: 'create', id: it.id });
     return it;
   }
+  window.QRoom = { addNote: (text) => addItem('note', { x: Math.round(-300 + Math.random() * 500), y: Math.round(-200 + Math.random() * 300), w: 200, h: 160, text: String(text).slice(0, 500), color }), toast, room, user };
   async function removeItem(id, push = true) {
     const it = items.get(id); if (!it) return;
     items.delete(id); if (selected === id) selected = null; dirty = true;
