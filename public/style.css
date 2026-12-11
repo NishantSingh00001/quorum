@@ -225,7 +225,7 @@ body.land .wordmark i{background:var(--o)}
 .lost{min-height:calc(100vh - 60px);align-content:center}.lost h1{font-size:clamp(46px,8vw,128px);line-height:.95;letter-spacing:-.04em;font-weight:800;font-stretch:112%;max-width:11ch}
 .oauth{display:grid;grid-template-columns:1fr 1fr;gap:10px}.oauth .btn{width:100%}
 
-.vmic { position: fixed; right: 16px; bottom: 16px; z-index: 40; background: #141826; color: #f2f4fb; border: 1px solid #262c42; border-radius: 999px; padding: 12px 18px; font: inherit; font-weight: 700; cursor: pointer; }
+.vmic { position: fixed; right: 150px; bottom: 16px; z-index: 40; background: #141826; color: #f2f4fb; border: 1px solid #262c42; border-radius: 999px; padding: 12px 18px; font: inherit; font-weight: 700; cursor: pointer; }
 .vmic[aria-pressed="true"] { background: #d4ff3a; color: #0a0c14; }
-.vsay { position: fixed; right: 16px; bottom: 68px; z-index: 40; max-width: min(80vw, 360px); background: #141826; color: #f2f4fb; border: 1px solid #262c42; border-radius: 12px; padding: 8px 12px; font-size: 14px; }
+.vsay { position: fixed; right: 150px; bottom: 68px; z-index: 40; max-width: min(80vw, 360px); background: #141826; color: #f2f4fb; border: 1px solid #262c42; border-radius: 12px; padding: 8px 12px; font-size: 14px; }
 .vsay:empty { display: none; }

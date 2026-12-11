@@ -36,3 +36,8 @@ Open items for the owner (cannot be changed through the API): enable leaked-pass
 - New character model (CC0 MakeHuman base mesh plus Blender-built garments) is a static GLB; no new endpoints, uploads or secrets. Swimming, speed and gait changes are client-side only; the Break room still uses the private broadcast channel `game:<room id>` and stores nothing.
 - `node warden/bin/warden.js .` on the repo: 45 files, no findings.
 - Not verified: two simultaneous players on the new model, touch controls and phone performance.
+
+## Mobile app and voice (2026-12-12)
+
+- `mobile/` uses the same publishable key and RLS policies as the web app; no new tables, keys or endpoints. Warden scan: 54 files, no findings.
+- Voice commands (`public/voice.js`) use the browser's speech recognition (Chrome sends audio to Google's service; nothing is sent to Quorum servers). Commands only call existing RLS-protected inserts. `Permissions-Policy` now allows `microphone=(self)`; camera, geolocation and payment stay blocked.
