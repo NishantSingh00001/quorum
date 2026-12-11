@@ -5,8 +5,8 @@ window.initGame = ({ sb, room, user, prof }) => {
   const LIB = ['/vendor/three.min.js', '/vendor/GLTFLoader.js', '/vendor/SkeletonUtils.js', '/kit.js', '/world.js', '/human.js'];
   const SKIN = [0xe9c4a0, 0xd9a77c, 0xc68c5e, 0xa56a43, 0x7a4a2c, 0x56331f, 0xf3d6c0, 0x8d5a3a];
   const HAIRC = [0x14100d, 0x3a2415, 0x7a4a24, 0xc9a05a, 0xe8d8a8, 0x9b2d20, 0x6b6f78, 0x2c4fd0];
-  const ROBE = [0x6b7aa8, 0x7a7a80, 0x4f7a5c, 0x8a4d86, 0xb2593a, 0x4a66c8, 0xe8e4d8, 0x8f8f4a];
-  const ACC = [0xd23a2e, 0xe09a2a, 0x2aa59b, 0xece6d6, 0x3a3a3e, 0x8d4fd0];
+  const ROBE = [0x1e233c, 0x2c2c30, 0x24402e, 0x4a2548, 0x7a331f, 0x2c4592, 0xd8d4c6, 0x4a4a22];
+  const ACC = [0xb02a22, 0xe09a2a, 0x2aa59b, 0xece6d6, 0x3a3a3e, 0x8d4fd0];
   const ATTR = [
     ['sk', 'Skin', SKIN.length], ['hc', 'Hair colour', HAIRC.length], ['rb', 'Robe colour', ROBE.length], ['ac', 'Scarf and sash', ACC.length],
     ['ht', 'Hat', 2, ['Straw hat', 'None']], ['mn', 'Straw cape', 2, ['On', 'Off']], ['kt', 'Swords', 3, ['Katana', 'Katana and short', 'None']],
@@ -49,7 +49,7 @@ window.initGame = ({ sb, room, user, prof }) => {
   function makeAvatar(ap) {
     const { T } = G, h = T.Human.make(), tint = { skin: SKIN[ap.sk], lip: 0xffffff, hair: HAIRC[ap.hc], robe: ROBE[ap.rb], accent: ACC[ap.ac], hat: 0xdcb866, cape: 0xdcb866 };
     for (const [n, m] of Object.entries(h.meshes)) {
-      m.material = new T.MeshStandardMaterial({ vertexColors: true, roughness: n === 'gold' ? 0.4 : 0.85, metalness: 0, color: tint[n] !== undefined ? tint[n] : 0xffffff });
+      m.material = new T.MeshStandardMaterial({ vertexColors: true, roughness: n === 'gold' ? 0.4 : 0.85, metalness: 0, color: new T.Color(tint[n] !== undefined ? tint[n] : 0xffffff).convertSRGBToLinear() });
       m.visible = !((GROUPS.hat.includes(n) && ap.ht) || (GROUPS.mn.includes(n) && ap.mn) || (GROUPS.k.includes(n) && ap.kt === 2) || (GROUPS.w.includes(n) && ap.kt !== 1));
     }
     const hh = [0.93, 0.97, 1, 1.04, 1.08][ap.hh], ww = [0.9, 0.96, 1, 1.1][ap.ww];
