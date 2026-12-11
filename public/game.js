@@ -87,7 +87,7 @@ window.initGame = ({ sb, room, user, prof }) => {
   /* input */
   const joy = { id: null, x: 0, z: 0, ox: 0, oy: 0 }, look = { id: null, x: 0, y: 0 };
   let jumpEdge = false;
-  addEventListener('keydown', (e) => { if (!on) return; const k = e.key.toLowerCase(); if (e.target.closest && e.target.closest('input,textarea')) return; if (k === ' ') { jumpEdge = true; e.preventDefault(); } if ('wasd'.includes(k) && k.length === 1 || k.startsWith('arrow') || k === 'shift') { keys.add(k); e.preventDefault(); } });
+  addEventListener('keydown', (e) => { if (!on) return; const k = e.key.toLowerCase(); if (e.target.closest && e.target.closest('input,textarea')) return; if (k === ' ') { jumpEdge = true; e.preventDefault(); } if ('wasdqe'.includes(k) && k.length === 1 || k.startsWith('arrow') || k === 'shift') { keys.add(k); e.preventDefault(); } });
   addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
   cv.addEventListener('pointerdown', (e) => {
     cv.setPointerCapture(e.pointerId);
