@@ -8,7 +8,7 @@
   function load(url) {
     if (proto) return Promise.resolve(proto);
     return loading || (loading = new Promise((res, rej) => new T.GLTFLoader().load(url || '/models/human-f.glb', g => {
-      g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; const m = o.material; m.roughness = Math.max(m.roughness, 0.62); m.metalness = 0; m.envMapIntensity = 0.6; if (m.map) m.map.anisotropy = 8; } });
+      g.scene.traverse(o => { if (o.isSkinnedMesh) o.geometry.scale(100, 100, 100); if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; const m = o.material; m.roughness = Math.max(m.roughness, 0.62); m.metalness = 0; m.envMapIntensity = 0.6; if (m.map) m.map.anisotropy = 8; } });
       proto = g.scene; res(proto);
     }, undefined, rej)));
   }
