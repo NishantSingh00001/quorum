@@ -105,7 +105,7 @@
       const airHip = P0.Hips.y - 0.02;
       let target = mix(hy, airHip, S.air) - S.crouch + bob;
       target = Math.min(target, P0.Hips.y + 0.04);
-      S.hipY += (target - S.hipY) * Math.min(1, dt * CFG.hipsRate);
+      S.hipY = target < S.hipY ? target : S.hipY + (target - S.hipY) * Math.min(1, dt * CFG.hipsRate);
       /* idle life: breathing and weight shift */
       const idle = 1 - S.gw, br = Math.sin(S.t * 1.7) * idle, sway = Math.sin(S.t * 0.55) * idle;
       S.sway += (sway * 0.012 - S.sway) * Math.min(1, dt * 3);
