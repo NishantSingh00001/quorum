@@ -606,7 +606,7 @@
     g.scene.traverse((o) => { if (o.isMesh) { const ca = o.geometry.attributes.color; if (ca && !o.geometry.userData.lin) { for (let i = 0; i < ca.count; i++) ca.setXYZ(i, Math.pow(ca.getX(i), 2.2), Math.pow(ca.getY(i), 2.2), Math.pow(ca.getZ(i), 2.2)); o.geometry.userData.lin = 1; ca.needsUpdate = true; } o.material = propMat; o.castShadow = o.receiveShadow = true; } }); props[n] = g.scene; res();
   }, undefined, () => res()))));
   KK.man = {};
-  KK.loadManifests = () => Promise.all(['cabin', 'barn', 'chapel', 'tavern', 'watchtower', 'market', 'pier', 'circle', 'lighthouse', 'windmill'].map((n) => fetch('/models/' + n + '.json').then((r) => r.json()).then((j) => { KK.man[n] = j; }).catch(() => {})));
+  KK.loadManifests = () => Promise.all(['cabin', 'barn', 'chapel', 'tavern', 'watchtower', 'market', 'pier', 'circle', 'lighthouse', 'windmill'].map((n) => fetch('/models/' + n + '.json', { cache: 'no-cache' }).then((r) => r.json()).then((j) => { KK.man[n] = j; }).catch(() => {})));
   KK.makeStruct = (n) => wrap(n);
   KK.structCols = (n, x, y, z, ry) => {
     const m = KK.man[n]; if (!m) return []; const co = Math.cos(ry), si = Math.sin(ry), out = [], H = { lighthouse: 16, windmill: 9, cabin: 3.2, barn: 5, chapel: 5.4, tavern: 4, watchtower: 12, market: 2.6, pier: 0, circle: 2.6 }[n] || 3;
